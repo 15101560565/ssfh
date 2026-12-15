@@ -245,7 +245,7 @@ select.settings-input{cursor:pointer}
 // 方式一：把 url 和 anonKey 填在下方两个引号里，重新上传到 GitHub Pages，所有人打开即用。
 // 方式二：留空，在网页「系统设置 → 云端配置」里填入（仅保存在当前浏览器，每台设备填一次）。
 const CLOUD_DEFAULT={
-  url:'https://csbzkkopdpzbtofyeeaa.supabase.co/rest/v1/',                 // 例：https://abcdefgh.supabase.co
+  url:'https://csbzkkopdpzbtofyeeaa.supabase.co',                 // 例：https://abcdefgh.supabase.co
   anonKey:'sb_publishable_knvcJ588UkAlOgP78UT1Eg_vd7L9PAq',             // 例：eyJhbGciOiJIUzI1NiIsInR5cCI6...
   table:'app_data',       // 数据表名，勿改
   userSuffix:'@qccheck.local' // 用户名自动补全的邮箱后缀，勿改
@@ -256,14 +256,31 @@ let cloudActive=false;       // 云库 SDK 是否加载成功
 let CFG=loadCloudConfig();
 
 function loadCloudConfig(){
-  try{const s=localStorage.getItem('qc_cloud_config_v1');if(s){const o=JSON.parse(s);return Object.assign({},CLOUD_DEFAULT,o)}}catch(e){}
-  return Object.assign({},CLOUD_DEFAULT);
+  const base=Object.assign({},CLOUD_DEFAULT);
+  const codeUrl=String(CLOUD_DEFAULT.url||'').trim();
+  const codeKey=String(CLOUD_DEFAULT.anonKey||'').trim();
+  try{
+    const s=localStorage.getItem('qc_cloud_config_v1');
+    if(s){
+      const merged=Object.assign(base,JSON.parse(s));
+      // 代码里显式填了 URL/key 时以代码为准，避免浏览器旧缓存覆盖正确配置
+      if(codeUrl)merged.url=CLOUD_DEFAULT.url;
+      if(codeKey)merged.anonKey=CLOUD_DEFAULT.anonKey;
+      return merged;
+    }
+  }catch(e){}
+  return base;
 }
 function saveCloudConfig(cfg){
   CFG=Object.assign({},CLOUD_DEFAULT,cfg);
   try{localStorage.setItem('qc_cloud_config_v1',JSON.stringify(CFG))}catch(e){}
 }
-function effectiveUrl(){return String(CFG.url||'').trim().replace(/\/+$/,'')}
+function effectiveUrl(){
+  let u=String(CFG.url||'').trim();
+  // 自动纠正：只保留协议+域名，去掉 /rest/v1、/auth/v1 等多余路径和尾部斜杠
+  try{const parsed=new URL(u);return parsed.protocol+'//'+parsed.host}catch(e){}
+  return u.replace(/\/+$/,'');
+}
 function cloudReady(){return cloudActive && !!(effectiveUrl()&&CFG.anonKey)}
 
 // ===================== Default Data =====================
