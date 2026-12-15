@@ -248,7 +248,7 @@ const CLOUD_DEFAULT={
   url:'https://csbzkkopdpzbtofyeeaa.supabase.co',                 // 例：https://abcdefgh.supabase.co
   anonKey:'sb_publishable_knvcJ588UkAlOgP78UT1Eg_vd7L9PAq',             // 例：eyJhbGciOiJIUzI1NiIsInR5cCI6...
   table:'app_data',       // 数据表名，勿改
-  userSuffix:'@qccheck.local' // 用户名自动补全的邮箱后缀，勿改
+  userSuffix:'@csbzkkopdpzbtofyeeaa.supabase.co' // 用户名自动补全的邮箱后缀（必须用项目域名，勿用 .local 等保留域名）
 };
 let sb=null;                 // Supabase 客户端
 let currentUser=null;        // 当前登录用户
@@ -451,7 +451,7 @@ function errMsg(e){
   const m=String(e&&e.message||e||'');
   if(/Invalid login credentials/i.test(m))return'\u7528\u6237\u540D\u6216\u5BC6\u7801\u9519\u8BEF';
   if(/User already registered/i.test(m))return'\u8BE5\u7528\u6237\u540D\u5DF2\u88AB\u6CE8\u518C';
-  if(/Email not confirmed/i.test(m))return'\u8D26\u53F7\u5C1A\u672A\u786E\u8BA4\uFF0C\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458';
+  if(/Email not confirmed|email_not_confirmed/i.test(m))return'\u9879\u76EE\u5F00\u542F\u4E86\u90AE\u7BB1\u9A8C\u8BC1\uFF0C\u8BF7\u5230 Supabase \u540E\u53F0 Authentication \u2192 Providers \u2192 Email \u5173\u6389 Confirm email';
   if(/Password should be at least/i.test(m))return'\u5BC6\u7801\u81F3\u5C11\u9700 6 \u4F4D';
   if(/rate limit|too many/i.test(m))return'\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5';
   if(/fetch|network|Failed to fetch/i.test(m))return'\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u6216\u914D\u7F6E';
