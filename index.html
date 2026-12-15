@@ -211,12 +211,61 @@ select.settings-input{cursor:pointer}
 .chart-sub{font-size:11px;color:var(--text-lighter);margin:-6px 0 8px 80px}
 
 @media(min-width:481px){body{background:#e2e8f0}#app{box-shadow:0 0 20px rgba(0,0,0,.08)}}
+
+/* ===== Cloud sync & Auth ===== */
+.sync-badge{position:fixed;top:6px;right:max(calc((100vw - 480px)/2 + 8px),8px);z-index:200;display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.94);color:var(--text-light);box-shadow:var(--shadow);backdrop-filter:blur(6px);pointer-events:none;-webkit-backdrop-filter:blur(6px)}
+.sync-ok{color:var(--success)}.sync-syncing,.sync-pulling,.sync-idle{color:var(--primary)}.sync-error,.sync-offline{color:var(--danger)}
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:22px;background:linear-gradient(155deg,#0d9488 0%,#0f766e 100%)}
+.login-card{background:#fff;border-radius:20px;padding:30px 22px 26px;box-shadow:0 14px 44px rgba(0,0,0,.2);max-width:420px;width:100%;margin:0 auto}
+.login-logo{font-size:48px;text-align:center;margin-bottom:6px}
+.login-title{font-size:19px;font-weight:700;text-align:center;color:var(--text);margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--text-light);text-align:center;margin-bottom:22px}
+.login-tabs{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:18px}
+.login-tab{flex:1;text-align:center;padding:9px 0;font-size:14px;font-weight:600;color:var(--text-light);border-radius:8px;cursor:pointer;transition:.2s}
+.login-tab.active{background:#fff;color:var(--primary);box-shadow:var(--shadow)}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-size:12px;font-weight:600;color:var(--text-light);margin-bottom:6px}
+.login-field input{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;outline:none;transition:.2s}
+.login-field input:focus{border-color:var(--primary)}
+.login-err{background:var(--danger-bg);color:var(--danger);font-size:12px;padding:10px 12px;border-radius:8px;margin-bottom:14px;line-height:1.5;display:none}
+.login-btn{width:100%;padding:13px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:4px}
+.login-btn:disabled{opacity:.6;cursor:not-allowed}
+.login-hint{font-size:11px;color:var(--text-lighter);text-align:center;margin-top:16px;line-height:1.6}
+.acct-card .acct-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.acct-card .acct-row:last-child{border-bottom:none}
+.acct-label{color:var(--text-light)}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app"></div>
 <script id="shared-data" type="application/json">{}</script>
 <script>
+// ===================== Cloud Config (Supabase) =====================
+// 方式一：把 url 和 anonKey 填在下方两个引号里，重新上传到 GitHub Pages，所有人打开即用。
+// 方式二：留空，在网页「系统设置 → 云端配置」里填入（仅保存在当前浏览器，每台设备填一次）。
+const CLOUD_DEFAULT={
+  url:'https://csbzkkopdpzbtofyeeaa.supabase.co/rest/v1/',                 // 例：https://abcdefgh.supabase.co
+  anonKey:'sb_publishable_knvcJ588UkAlOgP78UT1Eg_vd7L9PAq',             // 例：eyJhbGciOiJIUzI1NiIsInR5cCI6...
+  table:'app_data',       // 数据表名，勿改
+  userSuffix:'@qccheck.local' // 用户名自动补全的邮箱后缀，勿改
+};
+let sb=null;                 // Supabase 客户端
+let currentUser=null;        // 当前登录用户
+let cloudActive=false;       // 云库 SDK 是否加载成功
+let CFG=loadCloudConfig();
+
+function loadCloudConfig(){
+  try{const s=localStorage.getItem('qc_cloud_config_v1');if(s){const o=JSON.parse(s);return Object.assign({},CLOUD_DEFAULT,o)}}catch(e){}
+  return Object.assign({},CLOUD_DEFAULT);
+}
+function saveCloudConfig(cfg){
+  CFG=Object.assign({},CLOUD_DEFAULT,cfg);
+  try{localStorage.setItem('qc_cloud_config_v1',JSON.stringify(CFG))}catch(e){}
+}
+function effectiveUrl(){return String(CFG.url||'').trim().replace(/\/+$/,'')}
+function cloudReady(){return cloudActive && !!(effectiveUrl()&&CFG.anonKey)}
+
 // ===================== Default Data =====================
 function genRooms(prefix,floor,start,end){
   const r=[];
@@ -225,14 +274,14 @@ function genRooms(prefix,floor,start,end){
 }
 
 const defaultSettings={
-  campuses:['一院区','二院区','三院区'],
+  campuses:['石景山院','庞各庄院','黄村院'],
   nurses:[
-    {id:'n1',name:'张护士长',area:'一楼护理区',campus:'一院区',rooms:genRooms('A',1,1,12)},
-    {id:'n2',name:'李护士长',area:'二楼护理区',campus:'一院区',rooms:genRooms('A',2,1,12)},
-    {id:'n3',name:'王护士长',area:'一楼护理区',campus:'二院区',rooms:genRooms('B',1,1,12)},
-    {id:'n4',name:'赵护士长',area:'二楼护理区',campus:'二院区',rooms:genRooms('B',2,1,12)},
-    {id:'n5',name:'刘护士长',area:'一楼失能区',campus:'三院区',rooms:genRooms('C',1,1,12)},
-    {id:'n6',name:'陈护士长',area:'二楼失能区',campus:'三院区',rooms:genRooms('C',2,1,12)},
+    {id:'n1',name:'梁春苗',area:'护理区',campus:'一院区',rooms:genRooms('A',1,1,12)},
+    {id:'n2',name:'张玉芹',area:'护理区',campus:'一院区',rooms:genRooms('A',2,1,12)},
+    {id:'n3',name:'杨淑杰',area:'护理区',campus:'二院区',rooms:genRooms('B',1,1,12)},
+    {id:'n4',name:'赵护士长',area:'护理区',campus:'二院区',rooms:genRooms('B',2,1,12)},
+    {id:'n5',name:'刘护士长',area:'失能区',campus:'三院区',rooms:genRooms('C',1,1,12)},
+    {id:'n6',name:'陈护士长',area:'失能区',campus:'三院区',rooms:genRooms('C',2,1,12)},
   ],
   qcItems:[
     {id:'q1',name:'床单位整洁干燥',category:'环境管理',score:5},
@@ -297,7 +346,7 @@ function loadSettings(){
   }catch(e){}
   return JSON.parse(JSON.stringify(defaultSettings));
 }
-function saveSettings(){localStorage.setItem('qc_settings_v3',JSON.stringify(settings))}
+function saveSettings(){localStorage.setItem('qc_settings_v3',JSON.stringify(settings));scheduleCloudSave()}
 function loadRecords(){
   try{const r=localStorage.getItem('qc_records_v3');if(r)return JSON.parse(r)}catch(e){}
   try{
@@ -325,7 +374,163 @@ function loadRecords(){
   }catch(e){}
   return[];
 }
-function saveRecords(){localStorage.setItem('qc_records_v3',JSON.stringify(records))}
+function saveRecords(){localStorage.setItem('qc_records_v3',JSON.stringify(records));scheduleCloudSave()}
+
+// ===================== Cloud Sync =====================
+// 说明：设置与记录统一打包成一行数据行（id=1），登录后自动拉取，任何改动防抖后整包上传。
+let cloudSaveTimer=null,cloudPulling=false;
+function setSyncState(state,text){
+  let badge=document.getElementById('syncBadge');
+  if(!badge){badge=document.createElement('div');badge.id='syncBadge';badge.className='sync-badge';document.body.appendChild(badge)}
+  if(!cloudReady()||!currentUser){badge.style.display='none';return}
+  const icons={idle:'\u2601\uFE0F',syncing:'\uD83D\uDD04',ok:'\u2705',error:'\u274C',offline:'\uD83D\uDCE4'};
+  badge.className='sync-badge sync-'+state;
+  badge.textContent=(icons[state]||'')+' '+(text||({idle:'\u672A\u540C\u6B65',syncing:'\u540C\u6B65\u4E2D',ok:'\u5DF2\u540C\u6B65',error:'\u540C\u6B65\u5931\u8D25',offline:'\u79BB\u7EBF'}[state]||''));
+  badge.style.display='flex';
+}
+function scheduleCloudSave(){
+  if(!cloudReady()||!currentUser||cloudPulling)return;
+  setSyncState('syncing');
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(()=>pushCloudData(),700);
+}
+async function pushCloudData(){
+  if(!cloudReady()||!currentUser)return;
+  clearTimeout(cloudSaveTimer);
+  const payload={id:1,settings:settings,records:records,updated_at:new Date().toISOString()};
+  try{
+    const {error}=await sb.from(CFG.table).upsert(payload,{onConflict:'id'});
+    if(error)throw error;
+    setSyncState('ok');
+  }catch(e){console.error('pushCloudData',e);setSyncState('error','\u540C\u6B65\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC')}
+}
+async function pullCloudData(showToast){
+  if(!cloudReady()||!currentUser)return;
+  cloudPulling=true;
+  try{
+    const {data,error}=await sb.from(CFG.table).select('*').eq('id',1).maybeSingle();
+    if(error)throw error;
+    if(data){
+      if(data.settings)settings=data.settings;
+      if(Array.isArray(data.records))records=data.records;
+      localStorage.setItem('qc_settings_v3',JSON.stringify(settings));
+      localStorage.setItem('qc_records_v3',JSON.stringify(records));
+      setSyncState('ok');
+      if(showToast)toast('\u5DF2\u83B7\u53D6\u6700\u65B0\u6570\u636E');
+      render();
+    }else{
+      // 云端还没有数据，把本地现有数据作为初始数据上传
+      await pushCloudData();
+      if(showToast)toast('\u5DF2\u521D\u59CB\u5316\u4E91\u7AEF\u6570\u636E');
+    }
+  }catch(e){console.error('pullCloudData',e);setSyncState('error','\u62C9\u53D6\u5931\u8D25')}
+  finally{cloudPulling=false}
+}
+function refreshCloud(){if(!cloudReady()){toast('\u6682\u672A\u914D\u7F6E\u4E91\u7AEF');return}pullCloudData(true)}
+
+// ===================== Auth =====================
+let loginMode='login',loginBusy=false;
+function errMsg(e){
+  const m=String(e&&e.message||e||'');
+  if(/Invalid login credentials/i.test(m))return'\u7528\u6237\u540D\u6216\u5BC6\u7801\u9519\u8BEF';
+  if(/User already registered/i.test(m))return'\u8BE5\u7528\u6237\u540D\u5DF2\u88AB\u6CE8\u518C';
+  if(/Email not confirmed/i.test(m))return'\u8D26\u53F7\u5C1A\u672A\u786E\u8BA4\uFF0C\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458';
+  if(/Password should be at least/i.test(m))return'\u5BC6\u7801\u81F3\u5C11\u9700 6 \u4F4D';
+  if(/rate limit|too many/i.test(m))return'\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5';
+  if(/fetch|network|Failed to fetch/i.test(m))return'\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u6216\u914D\u7F6E';
+  return m||'\u64CD\u4F5C\u5931\u8D25';
+}
+function userToEmail(u){return String(u).trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'')+(CFG.userSuffix||'@qccheck.local')}
+function showLoginErr(msg){
+  const el=document.getElementById('loginErr');
+  if(el){el.textContent=msg;el.style.display='block'}
+}
+function setLoginBusy(busy){
+  loginBusy=busy;
+  const btn=document.getElementById('loginBtn');
+  if(btn){btn.disabled=busy;btn.textContent=busy?'\u5904\u7406\u4E2D...':(loginMode==='login'?'\u767B\u5F55':'\u6CE8\u518C')}
+}
+function switchLoginMode(mode){
+  loginMode=mode;
+  const err=document.getElementById('loginErr');if(err)err.style.display='none';
+  const t1=document.getElementById('tabLogin'),t2=document.getElementById('tabRegister');
+  if(t1)t1.className='login-tab'+(mode==='login'?' active':'');
+  if(t2)t2.className='login-tab'+(mode==='register'?' active':'');
+  const p2=document.getElementById('loginPwd2Wrap');if(p2)p2.style.display=mode==='register'?'block':'none';
+  setLoginBusy(false);
+}
+async function doLogin(){
+  if(loginBusy)return;
+  const u=(document.getElementById('loginUser')||{}).value||'';
+  const p=(document.getElementById('loginPwd')||{}).value||'';
+  if(!u.trim()||!p){showLoginErr('\u8BF7\u586B\u5199\u7528\u6237\u540D\u548C\u5BC6\u7801');return}
+  setLoginBusy(true);
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email:userToEmail(u),password:p});
+    if(error)throw error;
+    currentUser=data.user;
+    afterLogin();
+  }catch(e){showLoginErr(errMsg(e));setLoginBusy(false)}
+}
+async function doRegister(){
+  if(loginBusy)return;
+  const u=(document.getElementById('loginUser')||{}).value||'';
+  const p=(document.getElementById('loginPwd')||{}).value||'';
+  const p2=(document.getElementById('loginPwd2')||{}).value||'';
+  const name=String(u).trim();
+  if(!/^[A-Za-z0-9_.-]{2,30}$/.test(name)){showLoginErr('\u7528\u6237\u540D\u4EC5\u5141\u8BB8 2-30 \u4F4D\u82F1\u6587\u3001\u6570\u5B57\u3001\u70B9\u3001\u4E0B\u5212\u7EBF\u6216\u8FDE\u5B57\u7B26');return}
+  if(p.length<6){showLoginErr('\u5BC6\u7801\u81F3\u5C11 6 \u4F4D');return}
+  if(p!==p2){showLoginErr('\u4E24\u6B21\u8F93\u5165\u7684\u5BC6\u7801\u4E0D\u4E00\u81F4');return}
+  setLoginBusy(true);
+  try{
+    const {data,error}=await sb.auth.signUp({email:userToEmail(name),password:p,options:{data:{username:name}}});
+    if(error)throw error;
+    if(data&&data.session){currentUser=data.session.user;afterLogin()}
+    else{showLoginErr('\u6CE8\u518C\u6210\u529F\uFF01\u82E5\u9700\u90AE\u7BB1\u9A8C\u8BC1\uFF0C\u8BF7\u5148\u5230\u90AE\u7BB1\u786E\u8BA4\u540E\u518D\u767B\u5F55\uFF1B\u5426\u5219\u76F4\u63A5\u767B\u5F55\u5373\u53EF');switchLoginMode('login')}
+  }catch(e){showLoginErr(errMsg(e));setLoginBusy(false)}
+}
+async function afterLogin(){
+  const err=document.getElementById('loginErr');if(err)err.style.display='none';
+  setLoginBusy(false);
+  await pullCloudData(false);
+  state=resetState();
+  render();
+}
+async function doLogout(){
+  if(!cloudReady()){toast('\u6682\u672A\u914D\u7F6E\u4E91\u7AEF');return}
+  if(!confirm('\u786E\u5B9A\u9000\u51FA\u767B\u5F55\uFF1F'))return;
+  clearTimeout(cloudSaveTimer);
+  try{await sb.auth.signOut()}catch(e){}
+  currentUser=null;
+  const badge=document.getElementById('syncBadge');if(badge)badge.style.display='none';
+  showLoginPage();
+}
+async function changePassword(){
+  if(!cloudReady()||!currentUser){toast('\u6682\u672A\u767B\u5F55');return}
+  const oldP=prompt('\u8BF7\u5148\u8F93\u5165\u5F53\u524D\u5BC6\u7801\uFF08\u7528\u4E8E\u9A8C\u8BC1\uFF09\uFF1A');
+  if(oldP===null)return;
+  const newP=prompt('\u8F93\u5165\u65B0\u5BC6\u7801\uFF08\u81F3\u5C11 6 \u4F4D\uFF09\uFF1A');
+  if(newP===null)return;
+  if(newP.length<6){toast('\u65B0\u5BC6\u7801\u81F3\u5C11 6 \u4F4D');return}
+  const newP2=prompt('\u518D\u6B21\u8F93\u5165\u65B0\u5BC6\u7801\uFF1A');
+  if(newP2===null)return;
+  if(newP!==newP2){toast('\u4E24\u6B21\u8F93\u5165\u4E0D\u4E00\u81F4');return}
+  // 先用旧密码重新登录验证身份
+  const email=userToEmail(currentUser.email?currentUser.email.split('@')[0]:'');
+  const check=await sb.auth.signInWithPassword({email:(currentUser.email||email),password:oldP});
+  if(check.error){toast('\u5F53\u524D\u5BC6\u7801\u9519\u8BEF');return}
+  const {error}=await sb.auth.updateUser({password:newP});
+  toast(error?('\u4FEE\u6539\u5931\u8D25\uFF1A'+errMsg(error)):'\u5BC6\u7801\u4FEE\u6539\u6210\u529F');
+}
+function openCloudConfig(){
+  const url=prompt('\u8F93\u5165 Supabase \u9879\u76EE URL\uFF08\u5982 https://xxxx.supabase.co\uFF09\uFF0C\u7559\u7A7A\u5219\u53D6\u6D88\uFF1A',CFG.url||'');
+  if(url===null)return;
+  const key=prompt('\u8F93\u5165 Supabase anon public key\uFF08\u7559\u7A7A\u5219\u4E0D\u66F4\u6539\uFF09\uFF1A',CFG.anonKey||'');
+  if(key===null)return;
+  saveCloudConfig({url:url.trim(),anonKey:key.trim()||CFG.anonKey,table:CFG.table,userSuffix:CFG.userSuffix});
+  toast('\u914D\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u6B63\u5728\u91CD\u65B0\u8FDE\u63A5...');
+  setTimeout(()=>location.reload(),600);
+}
 
 // ===================== Utils =====================
 function $(s){return document.querySelector(s)}
@@ -410,7 +615,41 @@ function getRoomDeductions(r,rm){
 }
 
 // ===================== Render =====================
+function showLoginPage(){
+  state.view='login';
+  const app=$('#app');if(!app)return;app.innerHTML='';
+  app.innerHTML=`
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="login-logo">\uD83C\uDFE5</div>
+        <div class="login-title">\u62A4\u7406\u8D28\u63A7\u68C0\u67E5\u7CFB\u7EDF</div>
+        <div class="login-sub">\u8BF7\u767B\u5F55\u540E\u4F7F\u7528</div>
+        <div class="login-tabs">
+          <div class="login-tab ${loginMode==='login'?'active':''}" id="tabLogin" onclick="switchLoginMode('login')">\u767B\u5F55</div>
+          <div class="login-tab ${loginMode==='register'?'active':''}" id="tabRegister" onclick="switchLoginMode('register')">\u6CE8\u518C</div>
+        </div>
+        <div class="login-err" id="loginErr"></div>
+        <div class="login-field">
+          <label>\u7528\u6237\u540D</label>
+          <input type="text" id="loginUser" placeholder="\u8F93\u5165\u7528\u6237\u540D" autocomplete="username" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="login-field">
+          <label>\u5BC6\u7801</label>
+          <input type="password" id="loginPwd" placeholder="\u8F93\u5165\u5BC6\u7801" autocomplete="current-password" onkeypress="if(event.key==='Enter')doLogin()">
+        </div>
+        <div class="login-field" id="loginPwd2Wrap" style="display:${loginMode==='register'?'block':'none'}">
+          <label>\u786E\u8BA4\u5BC6\u7801</label>
+          <input type="password" id="loginPwd2" placeholder="\u518D\u6B21\u8F93\u5165\u5BC6\u7801" autocomplete="new-password" onkeypress="if(event.key==='Enter')doRegister()">
+        </div>
+        <button class="login-btn" id="loginBtn" onclick="${loginMode==='login'?'doLogin()':'doRegister()'}">${loginMode==='login'?'\u767B\u5F55':'\u6CE8\u518C'}</button>
+        <div class="login-hint">\u591A\u4EBA\u5171\u7528\u540C\u4E00\u4EFD\u6570\u636E\uFF1B\u6CE8\u518C\u540E\u5373\u53EF\u4F7F\u7528\u3002<br>\u7528\u6237\u540D\u4EC5\u5141\u8BB8\u82F1\u6587\u3001\u6570\u5B57\u3001\u70B9\u3001\u4E0B\u5212\u7EBF\u3001\u8FDE\u5B57\u7B26</div>
+      </div>
+    </div>`;
+}
+
 function render(){
+  // 需要登录但未登录时，强制显示登录页
+  if(cloudReady()&&!currentUser){showLoginPage();return}
   const app=$('#app');app.innerHTML='';
   switch(state.view){
     case 'home':renderHome(app);break;
@@ -454,7 +693,10 @@ function renderHome(app){
   app.innerHTML=`
     <div class="header">
       <h1>护理质控检查系统</h1>
-      <button class="header-btn" onclick="goSettings()">\u2699</button>
+      <div style="display:flex;gap:6px;align-items:center">
+        ${cloudReady()&&currentUser?`<span style="font-size:12px;opacity:.9;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml((currentUser.email||'').split('@')[0])}</span>`:''}
+        <button class="header-btn" onclick="goSettings()">\u2699</button>
+      </div>
     </div>
     <div class="content">
       <div class="card" style="text-align:center;padding:32px 16px">
@@ -1187,6 +1429,26 @@ function renderSettings(app){
         </p>
         <button class="btn btn-danger" onclick="confirmClearAll()">清空所有检查记录</button>
       </div>
+
+      <div class="card acct-card">
+        <div class="card-title">\uD83D\uDC64 \u8D26\u53F7\u4E0E\u4E91\u7AEF</div>
+        ${cloudReady()?`
+          <div class="acct-row"><span class="acct-label">\u5F53\u524D\u8D26\u53F7</span><span>${escapeHtml(currentUser&&currentUser.email?currentUser.email.split('@')[0]:'\u2014')}</span></div>
+          <div class="acct-row"><span class="acct-label">\u6570\u636E\u540C\u6B65</span><span id="syncText">\u81EA\u52A8\u540C\u6B65\u5DF2\u5F00\u542F</span></div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="refreshCloud()">\u2B07\u62C9\u53D6\u6700\u65B0\u6570\u636E</button>
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="pushCloudData()">\u2B06\u7ACB\u5373\u4E0A\u4F20</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="changePassword()">\uD83D\uDD11 \u4FEE\u6539\u5BC6\u7801</button>
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="doLogout()">\u9000\u51FA\u767B\u5F55</button>
+          </div>
+          <p style="font-size:11px;color:var(--text-lighter);margin-top:8px;line-height:1.6">\u6240\u6709\u4EBA\u5171\u7528\u540C\u4E00\u4EFD\u8BBE\u7F6E\u4E0E\u8BB0\u5F55\u3002\u4FEE\u6539\u4F1A\u81EA\u52A8\u4E0A\u4F20\uFF0C\u5176\u4ED6\u4EBA\u5237\u65B0\u9875\u9762\u5373\u53EF\u770B\u5230\u3002</p>
+        `:`
+          <p style="font-size:12px;color:var(--warning);margin-bottom:10px;line-height:1.6">\u5C1A\u672A\u914D\u7F6E\u4E91\u7AEF\uFF0C\u5F53\u524D\u6570\u636E\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\u3002\u914D\u7F6E\u540E\u5373\u53EF\u5B9E\u73B0\u591A\u4EBA\u5171\u4EAB\u4E0E\u767B\u5F55\u3002</p>
+          <button class="btn btn-primary" style="width:100%" onclick="openCloudConfig()">\u2699 \u914D\u7F6E\u4E91\u7AEF\uFF08Supabase\uFF09</button>
+        `}
+      </div>
     </div>
     <div class="bottom-nav">
       <button class="btn btn-primary" onclick="goHome()">保存并返回</button>
@@ -1777,8 +2039,35 @@ function importDataFile(input){
 }
 
 // ===================== Init =====================
-checkSharedDataOnLoad();
-render();
+async function initApp(){
+  // 1) 初始化 Supabase 客户端（若已配置）
+  if(effectiveUrl()&&CFG.anonKey&&typeof supabase!=='undefined'){
+    try{
+      sb=supabase.createClient(effectiveUrl(),CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      cloudActive=true;
+      sb.auth.onAuthStateChange((event)=>{
+        if(event==='SIGNED_OUT'){currentUser=null;state.view='login';showLoginPage()}
+      });
+    }catch(e){console.error('supabase init',e);cloudActive=false}
+  }
+  // 2) 检查是否已登录
+  if(cloudReady()){
+    try{
+      const {data}=await sb.auth.getSession();
+      currentUser=(data&&data.session)?data.session.user:null;
+    }catch(e){currentUser=null}
+  }
+  // 3) 未登录 → 登录页；已登录 → 拉取云端数据
+  if(cloudReady()&&!currentUser){
+    state.view='login';
+    showLoginPage();
+    return;
+  }
+  if(currentUser){await pullCloudData(false)}
+  checkSharedDataOnLoad();
+  render();
+}
+initApp();
 </script>
 </body>
 </html>
