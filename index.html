@@ -474,7 +474,11 @@ function switchLoginMode(mode){
   if(t1)t1.className='login-tab'+(mode==='login'?' active':'');
   if(t2)t2.className='login-tab'+(mode==='register'?' active':'');
   const p2=document.getElementById('loginPwd2Wrap');if(p2)p2.style.display=mode==='register'?'block':'none';
+  const btn=document.getElementById('loginBtn');if(btn)btn.onclick=submitAuth;
   setLoginBusy(false);
+}
+function submitAuth(){
+  if(loginMode==='login')doLogin();else doRegister();
 }
 async function doLogin(){
   if(loginBusy)return;
@@ -658,13 +662,13 @@ function showLoginPage(){
         </div>
         <div class="login-field">
           <label>\u5BC6\u7801</label>
-          <input type="password" id="loginPwd" placeholder="\u8F93\u5165\u5BC6\u7801" autocomplete="current-password" onkeypress="if(event.key==='Enter')doLogin()">
+          <input type="password" id="loginPwd" placeholder="\u8F93\u5165\u5BC6\u7801" autocomplete="current-password" onkeypress="if(event.key==='Enter')submitAuth()">
         </div>
         <div class="login-field" id="loginPwd2Wrap" style="display:${loginMode==='register'?'block':'none'}">
           <label>\u786E\u8BA4\u5BC6\u7801</label>
-          <input type="password" id="loginPwd2" placeholder="\u518D\u6B21\u8F93\u5165\u5BC6\u7801" autocomplete="new-password" onkeypress="if(event.key==='Enter')doRegister()">
+          <input type="password" id="loginPwd2" placeholder="\u518D\u6B21\u8F93\u5165\u5BC6\u7801" autocomplete="new-password" onkeypress="if(event.key==='Enter')submitAuth()">
         </div>
-        <button class="login-btn" id="loginBtn" onclick="${loginMode==='login'?'doLogin()':'doRegister()'}">${loginMode==='login'?'\u767B\u5F55':'\u6CE8\u518C'}</button>
+        <button class="login-btn" id="loginBtn" onclick="submitAuth()">${loginMode==='login'?'\u767B\u5F55':'\u6CE8\u518C'}</button>
         <div class="login-hint">\u591A\u4EBA\u5171\u7528\u540C\u4E00\u4EFD\u6570\u636E\uFF1B\u6CE8\u518C\u540E\u5373\u53EF\u4F7F\u7528\u3002<br>\u7528\u6237\u540D\u4EC5\u5141\u8BB8\u82F1\u6587\u3001\u6570\u5B57\u3001\u70B9\u3001\u4E0B\u5212\u7EBF\u3001\u8FDE\u5B57\u7B26</div>
       </div>
     </div>`;
