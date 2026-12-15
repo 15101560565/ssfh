@@ -504,7 +504,13 @@ async function doRegister(){
     if(error)throw error;
     if(data&&data.session){currentUser=data.session.user;afterLogin()}
     else{showLoginErr('\u6CE8\u518C\u6210\u529F\uFF01\u82E5\u9700\u90AE\u7BB1\u9A8C\u8BC1\uFF0C\u8BF7\u5148\u5230\u90AE\u7BB1\u786E\u8BA4\u540E\u518D\u767B\u5F55\uFF1B\u5426\u5219\u76F4\u63A5\u767B\u5F55\u5373\u53EF');switchLoginMode('login')}
-  }catch(e){showLoginErr(errMsg(e));setLoginBusy(false)}
+  }catch(e){
+    const m=String(e&&e.message||e||'');
+    if(/Invalid login credentials/i.test(m)||/already registered|already exists/i.test(m)){
+      showLoginErr('\u8BE5\u7528\u6237\u540D\u5DF2\u7ECF\u6CE8\u518C\u8FC7\u4E86\u3002\u8BF7\u70B9\u4E0A\u65B9\u300C\u767B\u5F55\u300D\u7528\u8BE5\u8D26\u53F7\u767B\u5F55\uFF0C\u6216\u6362\u4E00\u4E2A\u7528\u6237\u540D\u6CE8\u518C');
+    }else{showLoginErr(errMsg(e))}
+    setLoginBusy(false);
+  }
 }
 async function afterLogin(){
   const err=document.getElementById('loginErr');if(err)err.style.display='none';
