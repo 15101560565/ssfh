@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>护理质控摇号检查系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --primary:#0d9488;
+  --primary-light:#14b8a6;
+  --primary-dark:#0f766e;
+  --primary-bg:#f0fdfa;
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --text:#1e293b;
+  --text-light:#64748b;
+  --text-lighter:#94a3b8;
+  --border:#e2e8f0;
+  --success:#16a34a;
+  --success-bg:#f0fdf4;
+  --danger:#dc2626;
+  --danger-bg:#fef2f2;
+  --warning:#d97706;
+  --warning-bg:#fffbeb;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --radius:12px;
+  --radius-sm:8px;
+  --radius-lg:16px;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative}
+
+.header{
+  background:var(--primary);color:#fff;
+  padding:max(env(safe-area-inset-top),12px) 16px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 8px rgba(13,148,136,.2);
+}
+.header h1{font-size:17px;font-weight:600;letter-spacing:.5px}
+.header-btn{
+  background:rgba(255,255,255,.15);border:none;color:#fff;
+  width:36px;height:36px;border-radius:50%;font-size:18px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .2s;
+}
+.header-btn:active{background:rgba(255,255,255,.3)}
+
+.step-bar{background:var(--card);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.step-item{display:flex;flex-direction:column;align-items:center;flex:1;position:relative}
+.step-item:not(:last-child)::after{content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;background:var(--border);z-index:0}
+.step-item.active:not(:last-child)::after{background:var(--primary-light)}
+.step-circle{width:28px;height:28px;border-radius:50%;background:var(--border);color:var(--text-lighter);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;z-index:1;position:relative;transition:all .3s}
+.step-item.active .step-circle{background:var(--primary);color:#fff;transform:scale(1.1)}
+.step-item.done .step-circle{background:var(--success);color:#fff}
+.step-label{font-size:10px;margin-top:4px;color:var(--text-lighter);white-space:nowrap}
+.step-item.active .step-label{color:var(--primary);font-weight:600}
+
+.content{padding:16px;padding-bottom:80px}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-title{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:4px;height:16px;background:var(--primary);border-radius:2px}
+
+.btn{display:block;width:100%;padding:14px 20px;border:none;border-radius:var(--radius-sm);font-size:16px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:active{background:var(--primary-dark)}
+.btn-secondary{background:#f1f5f9;color:var(--text)}
+.btn-secondary:active{background:#e2e8f0}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+.btn-outline:active{background:var(--primary-bg)}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-success{background:var(--success);color:#fff}
+.btn-sm{padding:8px 14px;font-size:13px;width:auto;display:inline-block;border-radius:6px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+.select-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.select-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);padding:18px 16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px;position:relative}
+.select-card:active{transform:scale(.98)}
+.select-card.active{border-color:var(--primary);background:var(--primary-bg)}
+.select-card.active::after{content:'\2713';position:absolute;right:16px;color:var(--primary);font-size:20px;font-weight:700}
+.select-icon{width:44px;height:44px;border-radius:10px;background:var(--primary-bg);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.select-card.active .select-icon{background:var(--primary);color:#fff}
+.select-info h3{font-size:15px;font-weight:600;margin-bottom:2px}
+.select-info p{font-size:13px;color:var(--text-light)}
+.select-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.select-grid-2 .select-card{flex-direction:column;text-align:center;justify-content:center;padding:20px 12px}
+.select-grid-2 .select-icon{margin:0 auto}
+.select-grid-2 .select-info{text-align:center}
+.select-grid-2 .select-card.active::after{top:8px;right:8px;font-size:16px}
+
+.lottery-area{background:linear-gradient(135deg,#0d9488,#14b8a6);border-radius:var(--radius-lg);padding:24px 16px;text-align:center;margin-bottom:16px}
+.lottery-boxes{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
+.lottery-box{width:72px;height:90px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.3);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;position:relative;transition:all .3s}
+.lottery-box.rolling{animation:shake .1s infinite;background:rgba(255,255,255,.25)}
+.lottery-box.settled{background:#fff;color:var(--primary);border-color:#fff;animation:pop .4s ease-out;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+@keyframes shake{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.lottery-hint{color:rgba(255,255,255,.8);font-size:13px}
+
+.room-pool{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.room-tag{padding:6px 12px;background:#f1f5f9;border:1px solid var(--border);border-radius:6px;font-size:13px;font-weight:500;color:var(--text)}
+.room-tag.taken{background:var(--border);color:var(--text-lighter);text-decoration:line-through}
+
+.draw-item{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.draw-person{font-weight:600;font-size:14px;min-width:70px}
+.draw-rooms{display:flex;gap:6px;flex-wrap:wrap}
+.draw-room{padding:4px 10px;background:var(--primary);color:#fff;border-radius:6px;font-size:13px;font-weight:600}
+
+.input-group{margin-bottom:12px}
+.input-label{display:block;font-size:13px;font-weight:600;color:var(--text-light);margin-bottom:6px}
+.input{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:15px;font-family:inherit;color:var(--text);background:var(--card);transition:border-color .2s;outline:none}
+.input:focus{border-color:var(--primary)}
+.input-row{display:flex;gap:8px}
+.input-row .input{flex:1}
+
+.room-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.room-tab{padding:8px 14px;border:2px solid var(--border);border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--card);color:var(--text);transition:all .2s;flex-shrink:0}
+.room-tab.active{border-color:var(--primary);background:var(--primary);color:#fff}
+.room-tab.done{border-color:var(--success);color:var(--success)}
+.room-tab.done.active{background:var(--success);color:#fff;border-color:var(--success)}
+.qc-category{margin-bottom:16px}
+.qc-cat-title{font-size:13px;font-weight:700;color:var(--primary);padding:6px 10px;background:var(--primary-bg);border-radius:6px;margin-bottom:8px}
+.qc-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.qc-item:last-child{border-bottom:none}
+.qc-item-name{flex:1;font-size:14px}
+.qc-item-score{font-size:11px;color:var(--primary);background:var(--primary-bg);padding:2px 6px;border-radius:4px;margin-left:4px;font-weight:600;white-space:nowrap}
+.qc-actions{display:flex;gap:6px}
+.qc-btn{width:36px;height:36px;border:2px solid var(--border);border-radius:8px;background:var(--card);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.qc-btn:active{transform:scale(.9)}
+.qc-btn.pass{border-color:var(--success);background:var(--success-bg);color:var(--success)}
+.qc-btn.fail{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.qc-btn.na{border-color:var(--text-lighter);background:#f1f5f9;color:var(--text-lighter)}
+.qc-note{width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;color:var(--text);background:#f8fafc;outline:none}
+.qc-note:focus{border-color:var(--primary);background:#fff}
+.qc-item-num{flex:0 0 auto;min-width:24px;height:24px;border-radius:6px;background:var(--primary-bg);color:var(--primary);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.score-row{display:flex;gap:6px;width:100%;margin-top:4px}
+.score-btn{flex:1;min-width:0;height:38px;border:2px solid var(--border);border-radius:8px;background:var(--card);font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;color:var(--text);font-family:inherit}
+.score-btn:active{transform:scale(.92)}
+.score-btn.full{border-color:var(--success);color:var(--success)}
+.score-btn.full.active{background:var(--success);border-color:var(--success);color:#fff}
+.score-btn.deduct{border-color:var(--warning);color:var(--warning)}
+.score-btn.deduct.active{background:var(--warning);border-color:var(--warning);color:#fff}
+.score-btn.low{border-color:var(--danger);color:var(--danger)}
+.score-btn.low.active{background:var(--danger);border-color:var(--danger);color:#fff}
+.room-save-btn{margin-top:10px}
+.room-score-tag{font-size:12px;font-weight:700;color:var(--primary);background:var(--primary-bg);padding:4px 10px;border-radius:6px}
+
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress-fill{height:100%;background:var(--primary);border-radius:3px;transition:width .3s ease}
+
+.complete-icon{width:64px;height:64px;background:var(--success-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--success);margin:0 auto 12px}
+.complete-title{text-align:center;font-size:18px;font-weight:700;margin-bottom:4px}
+.complete-sub{text-align:center;font-size:13px;color:var(--text-light);margin-bottom:16px}
+
+.history-item{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;transition:transform .1s}
+.history-item:active{transform:scale(.98)}
+.history-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.history-date{font-size:13px;color:var(--text-light)}
+.history-badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-monthly{background:var(--primary-bg);color:var(--primary)}
+.badge-quarterly{background:var(--warning-bg);color:var(--warning)}
+.history-campus{font-size:15px;font-weight:600}
+.history-nurse{font-size:13px;color:var(--text-light);margin-top:2px}
+.history-rooms{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.history-room{padding:2px 8px;background:#f1f5f9;border-radius:4px;font-size:12px;color:var(--text-light)}
+
+.edit-item{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.edit-item:last-child{border-bottom:none}
+.edit-item input,.edit-item select{flex:1;min-width:0}
+.icon-btn{width:32px;height:32px;border:none;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.icon-btn.delete{background:var(--danger-bg);color:var(--danger)}
+.settings-input{flex:1;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:14px;font-family:inherit;outline:none;min-width:0}
+.settings-input:focus{border-color:var(--primary)}
+select.settings-input{cursor:pointer}
+
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-lighter)}
+.empty-state-icon{font-size:48px;margin-bottom:12px}
+.empty-state-text{font-size:14px}
+
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--border);display:flex;padding:8px 16px;padding-bottom:max(8px,env(safe-area-inset-bottom));z-index:90;gap:8px}
+.bottom-nav .btn{flex:1}
+
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:300;animation:toastIn .3s ease-out;white-space:nowrap}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+.date-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.date-filter input[type="date"]{flex:1;min-width:100px;padding:10px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;outline:none}
+.date-filter input[type="date"]:focus{border-color:var(--primary)}
+.date-filter span{font-size:13px;color:var(--text-light)}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.stat-box{text-align:center;padding:10px 4px;border-radius:8px}
+.stat-num{font-size:22px;font-weight:700}
+.stat-label{font-size:11px;color:var(--text-light)}
+
+.chart-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.chart-label{width:72px;font-size:13px;font-weight:600;text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart-bar-track{flex:1;height:30px;background:#f1f5f9;border-radius:6px;overflow:hidden;position:relative}
+.chart-bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:12px;font-weight:700;min-width:40px;transition:width .6s ease}
+.chart-value{width:68px;font-size:12px;font-weight:600;text-align:left;flex-shrink:0;color:var(--text-light)}
+.chart-sub{font-size:11px;color:var(--text-lighter);margin:-6px 0 8px 80px}
+
+@media(min-width:481px){body{background:#e2e8f0}#app{box-shadow:0 0 20px rgba(0,0,0,.08)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="shared-data" type="application/json">{}</script>
+<script>
+// ===================== Default Data =====================
+function genRooms(prefix,floor,start,end){
+  const r=[];
+  for(let i=start;i<=end;i++){r.push(prefix+floor+''+String(i).padStart(2,'0'))}
+  return r;
+}
+
+const defaultSettings={
+  campuses:['一院区','二院区','三院区'],
+  nurses:[
+    {id:'n1',name:'张护士长',area:'一楼护理区',campus:'一院区',rooms:genRooms('A',1,1,12)},
+    {id:'n2',name:'李护士长',area:'二楼护理区',campus:'一院区',rooms:genRooms('A',2,1,12)},
+    {id:'n3',name:'王护士长',area:'一楼护理区',campus:'二院区',rooms:genRooms('B',1,1,12)},
+    {id:'n4',name:'赵护士长',area:'二楼护理区',campus:'二院区',rooms:genRooms('B',2,1,12)},
+    {id:'n5',name:'刘护士长',area:'一楼失能区',campus:'三院区',rooms:genRooms('C',1,1,12)},
+    {id:'n6',name:'陈护士长',area:'二楼失能区',campus:'三院区',rooms:genRooms('C',2,1,12)},
+  ],
+  qcItems:[
+    {id:'q1',name:'床单位整洁干燥',category:'环境管理',score:5},
+    {id:'q2',name:'室内通风良好无异味',category:'环境管理',score:5},
+    {id:'q3',name:'物品摆放有序',category:'环境管理',score:5},
+    {id:'q4',name:'垃圾分类处理及时',category:'环境管理',score:5},
+    {id:'q5',name:'床栏规范使用',category:'护理安全',score:5},
+    {id:'q6',name:'防滑措施到位',category:'护理安全',score:5},
+    {id:'q7',name:'安全警示标识清晰',category:'护理安全',score:5},
+    {id:'q8',name:'应急呼叫系统正常',category:'护理安全',score:5},
+    {id:'q9',name:'护理记录完整准确',category:'护理记录',score:5},
+    {id:'q10',name:'签名规范',category:'护理记录',score:5},
+    {id:'q11',name:'交接班记录完整',category:'护理记录',score:5},
+    {id:'q12',name:'药品存放规范',category:'药物管理',score:5},
+    {id:'q13',name:'服药记录准确',category:'药物管理',score:5},
+    {id:'q14',name:'药品在有效期内',category:'药物管理',score:5},
+    {id:'q15',name:'饮食护理符合要求',category:'饮食护理',score:5},
+    {id:'q16',name:'餐具消毒到位',category:'饮食护理',score:5},
+    {id:'q17',name:'水分摄入充足',category:'饮食护理',score:5},
+    {id:'q18',name:'压疮预防措施到位',category:'皮肤护理',score:5},
+    {id:'q19',name:'皮肤清洁完整',category:'皮肤护理',score:5},
+    {id:'q20',name:'体位变换按时执行',category:'皮肤护理',score:5},
+    {id:'q21',name:'康复训练按计划执行',category:'康复心理',score:5},
+    {id:'q22',name:'心理关怀到位',category:'康复心理',score:5},
+    {id:'q23',name:'沟通交流有效',category:'康复心理',score:5},
+  ]
+};
+
+// ===================== State =====================
+let settings=loadSettings();
+let records=loadRecords();
+let state=resetState();
+
+function resetState(){
+  return{
+    view:'home',step:0,
+    campus:null,qcType:null,nurseId:null,
+    draws:[],results:{},currentRoom:null,savedRooms:{},
+    lotteryRolling:false,
+    filterFrom:'',filterTo:'',
+    historyIdx:null,recordId:null,
+    settingsRoomNurseId:'',
+    chartFilterFrom:'',chartFilterTo:'',
+    pendingSharedData:null,
+  };
+}
+
+function loadSettings(){
+  try{const s=localStorage.getItem('qc_settings_v3');if(s)return JSON.parse(s)}catch(e){}
+  try{
+    const s2=localStorage.getItem('qc_settings_v2');
+    if(s2){
+      const old=JSON.parse(s2);
+      const migrated={
+        campuses:old.campuses||defaultSettings.campuses,
+        nurses:(old.nurses||[]).map(n=>({...n,rooms:n.rooms||(old.rooms?old.rooms.slice():[])})),
+        qcItems:(old.qcItems||[]).map(q=>({...q,score:q.score||5})),
+      };
+      localStorage.setItem('qc_settings_v3',JSON.stringify(migrated));
+      return migrated;
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(defaultSettings));
+}
+function saveSettings(){localStorage.setItem('qc_settings_v3',JSON.stringify(settings))}
+function loadRecords(){
+  try{const r=localStorage.getItem('qc_records_v3');if(r)return JSON.parse(r)}catch(e){}
+  try{
+    const r2=localStorage.getItem('qc_records_v2');
+    if(r2){
+      const old=JSON.parse(r2);
+      old.forEach(r=>{
+        let earned=0,possible=0;
+        (r.allRooms||[]).forEach(rm=>{
+          (r.qcItems||[]).forEach(item=>{
+            const sc=item.score||5;
+            const res=(r.results[rm]&&r.results[rm][item.id])||{};
+            if(res.status==='pass'){earned+=sc;possible+=sc}
+            else if(res.status==='fail'){possible+=sc}
+            else if(res.status!=='na'){possible+=sc}
+          });
+        });
+        r.stats=r.stats||{};
+        r.stats.scoreEarned=earned;
+        r.stats.scorePossible=possible;
+      });
+      localStorage.setItem('qc_records_v3',JSON.stringify(old));
+      return old;
+    }
+  }catch(e){}
+  return[];
+}
+function saveRecords(){localStorage.setItem('qc_records_v3',JSON.stringify(records))}
+
+// ===================== Utils =====================
+function $(s){return document.querySelector(s)}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300)},2000);
+}
+function formatDate(d){
+  const dt=new Date(d);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+}
+function formatDateShort(d){
+  const dt=new Date(d);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+function getDrawnRooms(){const t=[];state.draws.forEach(d=>d.rooms.forEach(r=>t.push(r)));return t}
+function getNurseRooms(){
+  const n=getNurse();
+  return(n&&n.rooms)?n.rooms:[];
+}
+function getAvailableRooms(){
+  const drawn=new Set(getDrawnRooms());
+  return getNurseRooms().filter(r=>!drawn.has(r));
+}
+function getNurse(){return settings.nurses.find(n=>n.id===state.nurseId)}
+function getNurseById(id){return settings.nurses.find(n=>n.id===id)}
+function getNursesByCampus(campus){return settings.nurses.filter(n=>n.campus===campus)}
+function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function getTotalRooms(){return settings.nurses.reduce((s,n)=>s+(n.rooms?n.rooms.length:0),0)}
+function getRecordScores(r){
+  const rooms=r.allRooms||[];
+  const items=r.qcItems||[];
+  const perRoom=[];
+  let totalEarned=0,totalPossible=0;
+  rooms.forEach(rm=>{
+    let e=0,p=0;
+    items.forEach(item=>{
+      const max=item.score||5;
+      const res=(r.results[rm]&&r.results[rm][item.id])||{};
+      const pts=resultPoints(res,max);
+      if(pts.counted){e+=pts.earned;p+=max}
+    });
+    perRoom.push({room:rm,earned:e,possible:p,rate:p>0?Math.round(e/p*100):0});
+    totalEarned+=e;totalPossible+=p;
+  });
+  const n=rooms.length||1;
+  return{earned:totalEarned/n,possible:totalPossible/n,perRoom,totalEarned,totalPossible};
+}
+function resultPoints(res,max){
+  if(!res)return{earned:0,counted:true};
+  if(res.score!==undefined)return{earned:+res.score||0,counted:true};
+  if(res.status==='pass')return{earned:max,counted:true};
+  if(res.status==='fail')return{earned:0,counted:true};
+  if(res.status==='na')return{earned:0,counted:false};
+  return{earned:0,counted:true};
+}
+function scoreSteps(score){
+  const sc=Math.max(1,+score||5);
+  if(sc<5){const a=[];for(let v=sc;v>=1;v--)a.push(v);return a}
+  return[sc,Math.round(sc*.8),Math.round(sc*.6),Math.round(sc*.4),Math.round(sc*.2)];
+}
+function getLiveScore(room,itemId){
+  const res=getResult(room,itemId);
+  const item=settings.qcItems.find(i=>i.id===itemId);
+  const max=item?(item.score||5):5;
+  if(res.score!==undefined&&res.score!==null)return res.score;
+  return max;
+}
+function getRoomDeductions(r,rm){
+  const items=r.qcItems||[];
+  const out=[];
+  items.forEach(item=>{
+    const max=item.score||5;
+    const res=(r.results[rm]&&r.results[rm][item.id])||{};
+    let isProblem=false,earned=0,note='';
+    if(res.score!==undefined){earned=+res.score;note=res.note||'';if(earned<max)isProblem=true}
+    else if(res.status){note=res.note||'';if(res.status==='fail'){isProblem=true;earned=0}}
+    if(isProblem)out.push({item,earned,note,lost:max-earned});
+  });
+  return out;
+}
+
+// ===================== Render =====================
+function render(){
+  const app=$('#app');app.innerHTML='';
+  switch(state.view){
+    case 'home':renderHome(app);break;
+    case 'setup':renderSetup(app);break;
+    case 'nurse':renderNurse(app);break;
+    case 'lottery':renderLottery(app);break;
+    case 'inspection':renderInspection(app);break;
+    case 'complete':renderComplete(app);break;
+    case 'backend':renderBackend(app);break;
+    case 'recordDetail':renderRecordDetail(app);break;
+    case 'settings':renderSettings(app);break;
+    case 'charts':renderCharts(app);break;
+  }
+  if(state.pendingSharedData){
+    const d=state.pendingSharedData;
+    const dt=d.exportedAt?formatDate(d.exportedAt):'';
+    const overlay=document.createElement('div');
+    overlay.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+    overlay.innerHTML=`
+      <div style="background:#fff;border-radius:16px;padding:24px 20px;max-width:360px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.2)">
+        <div style="font-size:40px;text-align:center;margin-bottom:12px">\uD83D\uDD17</div>
+        <h3 style="text-align:center;font-size:17px;margin-bottom:8px">\u68C0\u6D4B\u5230\u5206\u4EAB\u6570\u636E</h3>
+        <p style="font-size:13px;color:var(--text-light);text-align:center;margin-bottom:16px;line-height:1.6">
+          \u8BE5\u6587\u4EF6\u5305\u542B\u5171\u4EAB\u7684\u8BBE\u7F6E\u548C${d.records?d.records.length:0}\u6761\u68C0\u67E5\u8BB0\u5F55${dt?'\uFF0C\u5BFC\u51FA\u4E8E'+dt:''}\u3002<br>\u662F\u5426\u5BFC\u5165\u5230\u5F53\u524D\u7CFB\u7EDF\uFF1F
+        </p>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="acceptSharedData('replace')">\u66FF\u6362\u5BFC\u5165\uFF08\u8986\u76D6\u5F53\u524D\u6570\u636E\uFF09</button>
+        <button class="btn btn-outline" style="width:100%;margin-bottom:8px" onclick="acceptSharedData('merge')">\u5408\u5E76\u5BFC\u5165\uFF08\u4EC5\u6DFB\u52A0\u65B0\u8BB0\u5F55\uFF09</button>
+        <button class="btn btn-secondary" style="width:100%" onclick="dismissSharedData()">\u8DF3\u8FC7\uFF0C\u4E0D\u5BFC\u5165</button>
+      </div>`;
+    document.body.appendChild(overlay);
+  }
+}
+
+// ---------- Home ----------
+function renderHome(app){
+  const today=new Date();
+  const monthRecords=records.filter(r=>{
+    const d=new Date(r.date);
+    return d.getMonth()===today.getMonth()&&d.getFullYear()===today.getFullYear();
+  });
+  app.innerHTML=`
+    <div class="header">
+      <h1>护理质控检查系统</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    <div class="content">
+      <div class="card" style="text-align:center;padding:32px 16px">
+        <div style="font-size:56px;margin-bottom:8px">\uD83C\uDFE5</div>
+        <h2 style="font-size:20px;margin-bottom:6px">护理质控摇号检查系统</h2>
+        <p style="font-size:13px;color:var(--text-light);margin-bottom:20px">
+          随机抽房 \u00B7 规范质控 \u00B7 保障服务质量
+        </p>
+        <button class="btn btn-primary" onclick="startNew()">开始质控检查</button>
+      </div>
+      <div class="card">
+        <div class="card-title">快捷功能</div>
+        <div class="select-grid">
+          <div class="select-card" onclick="goCharts()">
+            <div class="select-icon">\uD83D\uDCCA</div>
+            <div class="select-info">
+              <h3>数据分析</h3>
+              <p>院区及护士长得分可视化对比</p>
+            </div>
+          </div>
+          <div class="select-card" onclick="goBackend()">
+            <div class="select-icon">\uD83D\uDCCB</div>
+            <div class="select-info">
+              <h3>后台管理</h3>
+              <p>查看历史记录\u3001按日期筛选\u3001导出质控表单</p>
+            </div>
+          </div>
+          <div class="select-card" onclick="goSettings()">
+            <div class="select-icon">\u2699</div>
+            <div class="select-info">
+              <h3>系统设置</h3>
+              <p>管理院区\u3001护士长\u3001房间号\u3001质控项目</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:12px 16px">
+        <div style="display:flex;justify-content:space-around;text-align:center">
+          <div>
+            <div style="font-size:20px;font-weight:700;color:var(--primary)">${settings.campuses.length}</div>
+            <div style="font-size:11px;color:var(--text-light)">院区</div>
+          </div>
+          <div>
+            <div style="font-size:20px;font-weight:700;color:var(--primary)">${settings.nurses.length}</div>
+            <div style="font-size:11px;color:var(--text-light)">护士长</div>
+          </div>
+          <div>
+            <div style="font-size:20px;font-weight:700;color:var(--primary)">${getTotalRooms()}</div>
+            <div style="font-size:11px;color:var(--text-light)">房间</div>
+          </div>
+          <div>
+            <div style="font-size:20px;font-weight:700;color:var(--primary)">${records.length}</div>
+            <div style="font-size:11px;color:var(--text-light)">检查记录</div>
+          </div>
+        </div>
+      </div>
+      ${monthRecords.length>0?`
+        <div class="card" style="padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:var(--text-light)">\uD83D\uDCC5 本月已完成检查</span>
+          <span style="font-size:18px;font-weight:700;color:var(--primary)">${monthRecords.length} \u6B21</span>
+        </div>
+      `:''}
+    </div>
+  `;
+}
+
+// ---------- Step Bar ----------
+function renderStepBar(active){
+  const steps=[{n:1,label:'院区/类型'},{n:2,label:'护士长'},{n:3,label:'摇号'},{n:4,label:'质控'},{n:5,label:'完成'}];
+  return `<div class="step-bar">${steps.map(s=>`
+    <div class="step-item ${s.n===active?'active':''} ${s.n<active?'done':''}">
+      <div class="step-circle">${s.n<active?'\u2713':s.n}</div>
+      <div class="step-label">${s.label}</div>
+    </div>`).join('')}</div>`;
+}
+
+// ---------- Step 1: Setup ----------
+function renderSetup(app){
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goHome()">\u2190</button>
+      <h1>质控检查</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    ${renderStepBar(1)}
+    <div class="content">
+      <div class="card">
+        <div class="card-title">选择院区</div>
+        <div class="select-grid">
+          ${settings.campuses.map((c,i)=>`
+            <div class="select-card ${state.campus===c?'active':''}" onclick="selectCampus('${escapeHtml(c)}')">
+              <div class="select-icon">${'\u4e00\u4e8c\u4e09'[i]||(i+1)}</div>
+              <div class="select-info"><h3>${escapeHtml(c)}</h3><p>${getNursesByCampus(c).length}位护士长</p></div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">选择质控类型</div>
+        <div class="select-grid-2">
+          <div class="select-card ${state.qcType==='monthly'?'active':''}" onclick="selectQCType('monthly')">
+            <div class="select-icon">\uD83D\uDCC5</div>
+            <div class="select-info"><h3>月度质控</h3></div>
+          </div>
+          <div class="select-card ${state.qcType==='quarterly'?'active':''}" onclick="selectQCType('quarterly')">
+            <div class="select-icon">\uD83D\uDCC3</div>
+            <div class="select-info"><h3>季度质控</h3></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-primary" onclick="goNurse()" ${(!state.campus||!state.qcType)?'disabled':''}>
+        ${(!state.campus||!state.qcType)?'请完成选择':'下一步：选择护士长'}
+      </button>
+    </div>
+  `;
+}
+
+// ---------- Step 2: Nurse ----------
+function renderNurse(app){
+  const campusNurses=getNursesByCampus(state.campus);
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goSetup()">\u2190</button>
+      <h1>选择护士长</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    ${renderStepBar(2)}
+    <div class="content">
+      <div class="card" style="padding:10px 16px;display:flex;gap:12px;font-size:13px">
+        <span>\uD83D\uDCCD <b>${escapeHtml(state.campus)||'-'}</b></span>
+        <span>\uD83D\uDCCB <b>${state.qcType==='monthly'?'月度质控':state.qcType==='quarterly'?'季度质控':'-'}</b></span>
+      </div>
+      <div class="card">
+        <div class="card-title">${escapeHtml(state.campus)} 护士长</div>
+        ${campusNurses.length===0?`
+          <div class="empty-state">
+            <div class="empty-state-icon">\uD83D\uDC64</div>
+            <div class="empty-state-text">该院区暂无护士长<br>请在设置中添加</div>
+          </div>
+        `:`
+          <div class="select-grid">
+            ${campusNurses.map(n=>`
+              <div class="select-card ${state.nurseId===n.id?'active':''}" onclick="selectNurse('${n.id}')">
+                <div class="select-icon">\uD83D\uDC69\u200D\u2695\uFE0F</div>
+                <div class="select-info">
+                  <h3>${escapeHtml(n.name)}</h3>
+                  <p>${escapeHtml(n.area)} \u00B7 ${n.rooms?n.rooms.length:0}个房间</p>
+                </div>
+              </div>`).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-primary" onclick="goLottery()" ${!state.nurseId?'disabled':''}>
+        ${!state.nurseId?'请选择护士长':'下一步：摇号选房'}
+      </button>
+    </div>
+  `;
+}
+
+// ---------- Step 3: Lottery ----------
+function renderLottery(app){
+  const nurse=getNurse();
+  const nurseRooms=nurse?(nurse.rooms||[]):[];
+  const available=getAvailableRooms();
+  const drawn=getDrawnRooms();
+  const noRooms=nurseRooms.length===0;
+
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goNurse()">\u2190</button>
+      <h1>摇号选房</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    ${renderStepBar(3)}
+    <div class="content">
+      <div class="card" style="padding:10px 16px;display:flex;gap:12px;font-size:13px;flex-wrap:wrap">
+        <span>\uD83D\uDCCD <b>${escapeHtml(state.campus)}</b></span>
+        <span>\uD83D\uDCCB <b>${state.qcType==='monthly'?'月度':'季度'}质控</b></span>
+        <span>\uD83D\uDC69\u200D\u2695\uFE0F <b>${nurse?escapeHtml(nurse.name):''}</b></span>
+      </div>
+      ${noRooms?`
+        <div class="card" style="padding:24px 16px;text-align:center">
+          <div style="font-size:40px;margin-bottom:8px">\uD83C\uDFE8</div>
+          <p style="font-size:14px;color:var(--text-light);margin-bottom:12px">该护士长尚未设置管辖房间<br>请先在设置中添加房间号</p>
+          <button class="btn btn-outline btn-sm" onclick="goSettings()">\u53BB\u8BBE\u7F6E\u623F\u95F4</button>
+        </div>
+      `:`
+        <div class="lottery-area">
+          <div class="lottery-boxes" id="lotteryBoxes">
+            <div class="lottery-box">?</div>
+            <div class="lottery-box">?</div>
+            <div class="lottery-box">?</div>
+          </div>
+          <div class="lottery-hint" id="lotteryHint">每位检查人员随机抽取3个房间</div>
+        </div>
+        <div class="card">
+          <div class="card-title">检查人员摇号</div>
+          <div class="input-group">
+            <label class="input-label">检查人员姓名</label>
+            <div class="input-row">
+              <input type="text" class="input" id="personName" placeholder="输入姓名" onkeypress="if(event.key==='Enter')doDraw()">
+              <button class="btn btn-primary btn-sm" onclick="doDraw()" ${available.length<3?'disabled':''}>摇号</button>
+            </div>
+          </div>
+          ${available.length<3?`
+            <div style="padding:8px 12px;background:var(--warning-bg);color:var(--warning);border-radius:6px;font-size:13px;margin-top:8px">
+              \u26A0 剩余可用房间不足3个（当前${available.length}个），无法继续摇号
+            </div>`:''}
+        </div>
+        ${state.draws.length>0?`
+          <div class="card">
+            <div class="card-title">已抽签结果（${state.draws.length}人）</div>
+            ${state.draws.map((d,i)=>`
+              <div class="draw-item">
+                <div class="draw-person">${escapeHtml(d.person)}</div>
+                <div class="draw-rooms">${d.rooms.map(r=>`<span class="draw-room">${r}</span>`).join('')}</div>
+                <button class="icon-btn delete" onclick="removeDraw(${i})">\u2715</button>
+              </div>`).join('')}
+          </div>`:''}
+        <div class="card">
+          <div class="card-title">${escapeHtml(nurse.name)} 管辖房间池（共${nurseRooms.length}个）</div>
+          <p style="font-size:12px;color:var(--text-light);margin-bottom:8px">
+            <span style="color:var(--text)">\u25A0</span> 可用 ${available.length} \u00B7
+            <span style="color:var(--text-lighter)">\u25A0</span> 已抽 ${drawn.length}
+          </p>
+          <div class="room-pool">
+            ${nurseRooms.map(r=>{
+              const isTaken=drawn.includes(r);
+              return `<span class="room-tag ${isTaken?'taken':''}">${r}</span>`;
+            }).join('')}
+          </div>
+        </div>
+      `}
+    </div>
+    ${!noRooms?`
+      <div class="bottom-nav">
+        <button class="btn btn-primary" onclick="goInspection()" ${state.draws.length===0?'disabled':''}>
+          ${state.draws.length===0?'请先摇号':'开始质控检查'}
+        </button>
+      </div>
+    `:''}
+  `;
+}
+
+// ---------- Step 4: Inspection ----------
+function renderInspection(app){
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  if(!state.currentRoom&&allRooms.length>0)state.currentRoom=allRooms[0];
+  const room=state.currentRoom;
+  const itemsByCategory={};
+  settings.qcItems.forEach(item=>{
+    if(!itemsByCategory[item.category])itemsByCategory[item.category]=[];
+    itemsByCategory[item.category].push(item);
+  });
+  let sn=0;const serialMap={};
+  settings.qcItems.forEach(item=>{serialMap[item.id]=++sn});
+  let savedCount=0;
+  allRooms.forEach(r=>{if(isRoomSaved(r))savedCount++});
+  const progress=allRooms.length>0?Math.round(savedCount/allRooms.length*100):0;
+  const itemMax=settings.qcItems.reduce((s,i)=>s+(i.score||5),0);
+  let roomEarned=0;
+  if(room)settings.qcItems.forEach(item=>{roomEarned+=getLiveScore(room,item.id)});
+  const allSaved=allRooms.length>0&&allRooms.every(r=>isRoomSaved(r));
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goLottery()">\u2190</button>
+      <h1>质控检查</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    ${renderStepBar(4)}
+    <div class="content">
+      <div class="card" style="padding:10px 16px;display:flex;gap:12px;font-size:13px;flex-wrap:wrap">
+        <span>\uD83D\uDCCD <b>${escapeHtml(state.campus)}</b></span>
+        <span>\uD83D\uDC69\u200D\u2695\uFE0F <b>${getNurse()?escapeHtml(getNurse().name):''}</b></span>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:14px;font-weight:600">检查进度</span>
+          <span style="font-size:13px;color:var(--text-light)">${savedCount}/${allRooms.length} 房间已保存</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">房间选择（点击切换检查）</div>
+        <div class="room-tabs">
+          ${allRooms.map(r=>`
+            <div class="room-tab ${state.currentRoom===r?'active':''} ${isRoomSaved(r)?'done':''}" onclick="selectRoom('${r}')">
+              ${isRoomSaved(r)?'\u2713 ':''}${r}
+            </div>`).join('')}
+        </div>
+      </div>
+      ${room?`
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div class="card-title" style="margin-bottom:0">房间 ${room} 质控检查</div>
+            <span class="room-score-tag">${roomEarned}/${itemMax}分</span>
+          </div>
+          ${Object.keys(itemsByCategory).map(cat=>`
+            <div class="qc-category">
+              <div class="qc-cat-title">\uD83D\uDCC1 ${escapeHtml(cat)}</div>
+              ${itemsByCategory[cat].map(item=>{
+                const max=item.score||5;
+                const cur=getLiveScore(room,item.id);
+                const steps=scoreSteps(max);
+                return `
+                  <div class="qc-item" style="flex-direction:column;align-items:stretch;gap:6px">
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <span class="qc-item-num">${serialMap[item.id]}</span>
+                      <span class="qc-item-name">${escapeHtml(item.name)}</span>
+                      <span class="qc-item-score">${max}分</span>
+                    </div>
+                    <div class="score-row">
+                      ${steps.map(v=>{
+                        const cls=v>=max?'full':(v<=max*0.4?'low':'deduct');
+                        const active=cur===v?'active':'';
+                        return `<button class="score-btn ${cls} ${active}" onclick="setScore('${room}','${item.id}',${v})">${v}分</button>`;
+                      }).join('')}
+                    </div>
+                    ${cur<max?`<input type="text" class="qc-note" placeholder="请填写问题描述（扣分必填）..." value="${escapeHtml(getResult(room,item.id).note||'')}" oninput="setNote('${room}','${item.id}',this.value)">`:''}
+                  </div>
+                `;
+              }).join('')}
+            </div>`).join('')}
+          <button class="btn btn-primary room-save-btn" onclick="saveRoom('${room}')">${isRoomSaved(room)?'重新保存房间 '+room:'保存房间 '+room}</button>
+        </div>`:''}
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goLottery()" style="flex:1">上一步</button>
+      <button class="btn btn-primary" onclick="goComplete()" style="flex:2" ${allSaved?'':'disabled'}>${allSaved?'完成检查':'请先保存所有房间'}</button>
+    </div>
+  `;
+}
+
+function isRoomSaved(room){return !!(state.savedRooms&&state.savedRooms[room])}
+function getResult(room,itemId){
+  if(!state.results[room])return{};
+  return state.results[room][itemId]||{};
+}
+function setScore(room,itemId,score){
+  if(!state.results[room])state.results[room]={};
+  if(!state.results[room][itemId])state.results[room][itemId]={};
+  const item=settings.qcItems.find(i=>i.id===itemId);
+  const max=item?(item.score||5):5;
+  const eff=getLiveScore(room,itemId);
+  if(score===eff)return;
+  state.results[room][itemId].score=score;
+  if(score>=max)delete state.results[room][itemId].note;
+  if(state.savedRooms&&state.savedRooms[room])delete state.savedRooms[room];
+  render();
+}
+function setNote(room,itemId,note){
+  if(!state.results[room])state.results[room]={};
+  if(!state.results[room][itemId])state.results[room][itemId]={};
+  state.results[room][itemId].note=note;
+}
+function saveRoom(room){
+  if(!state.results[room])state.results[room]={};
+  let missing=0;
+  settings.qcItems.forEach(item=>{
+    const max=item.score||5;
+    if(!state.results[room][item.id])state.results[room][item.id]={score:max};
+    if(state.results[room][item.id].score===undefined)state.results[room][item.id].score=max;
+    const sc=state.results[room][item.id].score;
+    if(sc<max&&!(state.results[room][item.id].note||'').trim())missing++;
+  });
+  if(missing>0){toast('有'+missing+'项扣分未填写问题描述');return}
+  state.savedRooms[room]=true;
+  toast('房间 '+room+' 已保存');
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  const next=allRooms.find(r=>!state.savedRooms[r]);
+  if(next)state.currentRoom=next;
+  render();
+}
+function selectRoom(room){state.currentRoom=room;render()}
+
+// ---------- Step 5: Complete ----------
+function renderComplete(app){
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  const itemMax=settings.qcItems.reduce((s,i)=>s+(i.score||5),0);
+  const roomScores=allRooms.map(rm=>{
+    let earned=0,deductions=0;
+    settings.qcItems.forEach(item=>{
+      const sc=getLiveScore(rm,item.id);
+      const max=item.score||5;
+      earned+=sc;
+      if(sc<max)deductions++;
+    });
+    return{room:rm,earned,possible:itemMax,rate:itemMax>0?Math.round(earned/itemMax*100):0,deductions};
+  });
+  const avgEarned=roomScores.length?(roomScores.reduce((s,r)=>s+r.earned,0)/roomScores.length):0;
+  const avgRate=itemMax>0?Math.round(avgEarned/itemMax*100):0;
+  const totalDeductions=roomScores.reduce((s,r)=>s+r.deductions,0);
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goInspection()">\u2190</button>
+      <h1>检查完成</h1>
+      <button class="header-btn" onclick="goHome()">\uD83C\uDFE0</button>
+    </div>
+    ${renderStepBar(5)}
+    <div class="content">
+      <div class="card" style="text-align:center">
+        <div class="complete-icon">\u2713</div>
+        <div class="complete-title">质控检查完成</div>
+        <div class="complete-sub">${formatDate(new Date())}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">检查概况</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:var(--primary-bg);padding:12px;border-radius:8px;text-align:center">
+            <div style="font-size:18px;font-weight:700;color:var(--primary)">${escapeHtml(state.campus)}</div>
+            <div style="font-size:12px;color:var(--text-light)">院区</div>
+          </div>
+          <div style="background:var(--primary-bg);padding:12px;border-radius:8px;text-align:center">
+            <div style="font-size:18px;font-weight:700;color:var(--primary)">${state.qcType==='monthly'?'月度':'季度'}</div>
+            <div style="font-size:12px;color:var(--text-light)">质控类型</div>
+          </div>
+          <div style="background:#f1f5f9;padding:12px;border-radius:8px;text-align:center">
+            <div style="font-size:15px;font-weight:700">${getNurse()?escapeHtml(getNurse().name):'-'}</div>
+            <div style="font-size:12px;color:var(--text-light)">护士长</div>
+          </div>
+          <div style="background:#f1f5f9;padding:12px;border-radius:8px;text-align:center">
+            <div style="font-size:18px;font-weight:700">${allRooms.length}</div>
+            <div style="font-size:12px;color:var(--text-light)">检查房间数</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="text-align:center;background:var(--success-bg)">
+        <div style="font-size:13px;color:var(--text-light)">护士长本次检查总分（${allRooms.length}个房间平均分）</div>
+        <div style="font-size:30px;font-weight:700;color:var(--success);margin:6px 0">${avgEarned.toFixed(1)}<span style="font-size:16px;color:var(--text-light)">/${itemMax}</span></div>
+        <div style="font-size:16px;font-weight:600;color:var(--success)">得分率 ${avgRate}%</div>
+        <div style="font-size:12px;color:var(--text-light);margin-top:4px">扣分项 ${totalDeductions} 处</div>
+      </div>
+      <div class="card">
+        <div class="card-title">各房间得分明细</div>
+        ${roomScores.map(rs=>`
+          <div style="margin-bottom:10px;padding:10px;background:#f8fafc;border-radius:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-weight:600;font-size:15px">房间 ${rs.room}</span>
+              <span style="font-size:14px;font-weight:700;color:var(--primary)">${rs.earned}/${rs.possible}分（${rs.rate}%）</span>
+            </div>
+            ${rs.deductions>0?`
+              <div style="font-size:12px;color:var(--danger);margin-top:2px">
+                ${settings.qcItems.filter(item=>{const sc=getLiveScore(rs.room,item.id);return sc<(item.score||5)}).map(item=>{
+                  const sc=getLiveScore(rs.room,item.id);
+                  const note=getResult(rs.room,item.id).note||'';
+                  return '\u00B7 '+escapeHtml(item.name)+' 扣'+((item.score||5)-sc)+'分'+(note?'\uFF1A'+escapeHtml(note):'');
+                }).join('<br>')}
+              </div>
+            `:`<div style="font-size:12px;color:var(--success)">全部满分</div>`}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goInspection()" style="flex:1">返回修改</button>
+      <button class="btn btn-primary" onclick="saveAndHome()" style="flex:2">保存并完成</button>
+    </div>
+  `;
+}
+
+// ---------- Backend Management ----------
+function renderBackend(app){
+  let filtered=records.slice();
+  if(state.filterFrom){
+    filtered=filtered.filter(r=>new Date(r.date)>=new Date(state.filterFrom+'T00:00:00'));
+  }
+  if(state.filterTo){
+    filtered=filtered.filter(r=>new Date(r.date)<=new Date(state.filterTo+'T23:59:59'));
+  }
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goHome()">\u2190</button>
+      <h1>后台管理</h1>
+      <button class="header-btn" onclick="confirmClearAll()">\uD83D\uDDD1</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-title">按日期筛选</div>
+        <div class="date-filter">
+          <input type="date" id="filterFrom" value="${state.filterFrom}" onchange="state.filterFrom=this.value;render()">
+          <span>\u81F3</span>
+          <input type="date" id="filterTo" value="${state.filterTo}" onchange="state.filterTo=this.value;render()">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-outline btn-sm" onclick="state.filterFrom='';state.filterTo='';render()" style="flex:1">清除筛选</button>
+          <button class="btn btn-outline btn-sm" onclick="setThisMonth()" style="flex:1">本月</button>
+          <button class="btn btn-outline btn-sm" onclick="setThisQuarter()" style="flex:1">本季度</button>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <span style="font-size:14px;font-weight:600">共 ${filtered.length} 条记录</span>
+          ${filtered.length>0?`<span style="font-size:12px;color:var(--text-light);margin-left:8px">平均得分率 ${filtered.length>0?Math.round(filtered.reduce((s,r)=>{const sc=getRecordScores(r);return s+(sc.possible>0?sc.earned/sc.possible*100:0)},0)/filtered.length):0}%</span>`:''}
+        </div>
+      </div>
+
+      ${filtered.length>0?`
+        <button class="btn btn-primary" onclick="exportExcel()" style="margin-bottom:12px">\uD83D\uDCC4 导出Excel质控表单（${filtered.length}条）</button>
+      `:''}
+
+      ${filtered.length===0?`
+        <div class="empty-state">
+          <div class="empty-state-icon">\uD83D\uDCCB</div>
+          <div class="empty-state-text">${records.length===0?'暂无检查记录<br>完成质控检查后将自动保存':'当前日期范围内无记录'}</div>
+        </div>
+      `:`
+        ${filtered.slice().reverse().map(r=>{
+          const scores=getRecordScores(r);
+          const sRate=scores.possible>0?Math.round(scores.earned/scores.possible*100):0;
+          return `
+          <div class="history-item" onclick="viewRecord('${r.id}')">
+            <div class="history-row">
+              <span class="history-date">${formatDate(r.date)}</span>
+              <span class="history-badge ${r.qcType==='monthly'?'badge-monthly':'badge-quarterly'}">${r.qcType==='monthly'?'月度':'季度'}</span>
+            </div>
+            <div class="history-campus">${escapeHtml(r.campus)}</div>
+            <div class="history-nurse">\uD83D\uDC69\u200D\u2695\uFE0F ${escapeHtml(r.nurseName)} \u00B7 ${escapeHtml(r.nurseArea)}</div>
+            <div class="history-rooms">${r.allRooms.map(rm=>`<span class="history-room">${rm}</span>`).join('')}</div>
+            <div style="margin-top:6px;font-size:12px">
+              <span style="color:var(--primary)">得分 ${scores.earned.toFixed?scores.earned.toFixed(1):scores.earned}/${scores.possible}（${sRate}%）</span>
+            </div>
+          </div>`;
+        }).join('')}
+      `}
+    </div>
+  `;
+}
+
+function setThisMonth(){
+  const d=new Date();
+  state.filterFrom=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
+  const lastDay=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  state.filterTo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(lastDay).padStart(2,'0');
+  render();
+}
+function setThisQuarter(){
+  const d=new Date();
+  const q=Math.floor(d.getMonth()/3);
+  state.filterFrom=d.getFullYear()+'-'+String(q*3+1).padStart(2,'0')+'-01';
+  const lastMonth=q*3+3;
+  const lastDay=new Date(d.getFullYear(),lastMonth,0).getDate();
+  state.filterTo=d.getFullYear()+'-'+String(lastMonth).padStart(2,'0')+'-'+String(lastDay).padStart(2,'0');
+  render();
+}
+
+// ---------- Record Detail ----------
+function renderRecordDetail(app){
+  const r=records.find(x=>x.id===state.recordId);
+  if(!r){goBackend();return}
+  const scores=getRecordScores(r);
+  const sRate=scores.possible>0?Math.round(scores.earned/scores.possible*100):0;
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goBackend()">\u2190</button>
+      <h1>检查详情</h1>
+      <button class="header-btn" onclick="deleteRecord('${r.id}')">\uD83D\uDDD1</button>
+    </div>
+    <div class="content">
+      <div class="card" style="padding:10px 16px;display:flex;gap:12px;font-size:13px;flex-wrap:wrap">
+        <span>\uD83D\uDCCD <b>${escapeHtml(r.campus)}</b></span>
+        <span>\uD83D\uDCCB <b>${r.qcType==='monthly'?'月度':'季度'}质控</b></span>
+        <span>\uD83D\uDC69\u200D\u2695\uFE0F <b>${escapeHtml(r.nurseName)}</b></span>
+        <span>\uD83D\uDD50 <b>${formatDate(r.date)}</b></span>
+      </div>
+      <div class="card" style="text-align:center;background:var(--success-bg)">
+        <div style="font-size:13px;color:var(--text-light)">护士长本次检查总分（${r.allRooms.length}个房间平均分）</div>
+        <div style="font-size:28px;font-weight:700;color:var(--success);margin:4px 0">${(scores.earned).toFixed?scores.earned.toFixed(1):scores.earned}<span style="font-size:15px;color:var(--text-light)">/${scores.possible}</span></div>
+        <div style="font-size:15px;font-weight:600;color:var(--success)">得分率 ${sRate}%</div>
+      </div>
+      <div class="card">
+        <div class="card-title">各房间得分明细</div>
+        ${(scores.perRoom||r.allRooms.map(rm=>({room:rm}))).map(rs=>{
+          const rm=rs.room;
+          const deductions=getRoomDeductions(r,rm);
+          return `
+            <div style="margin-bottom:10px;padding:10px;background:#f8fafc;border-radius:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span style="font-weight:600;font-size:15px">房间 ${rm}</span>
+                <span style="font-size:14px;font-weight:700;color:var(--primary)">${rs.earned}/${rs.possible}分（${rs.rate!=null?rs.rate:(rs.possible>0?Math.round(rs.earned/rs.possible*100):0)}%）</span>
+              </div>
+              ${deductions.length>0?`
+                <div style="font-size:12px;color:var(--danger)">
+                  ${deductions.map(f=>'\u00B7 '+escapeHtml(f.item.name)+' 扣'+f.lost+'分'+(f.note?'\uFF1A'+escapeHtml(f.note):'')).join('<br>')}
+                </div>
+              `:`<div style="font-size:12px;color:var(--success)">全部满分</div>`}
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <button class="btn btn-outline" onclick="exportSingleExcel('${r.id}')">\uD83D\uDCC4 导出此条记录</button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goBackend()">返回列表</button>
+    </div>
+  `;
+}
+
+// ---------- Settings ----------
+function renderSettings(app){
+  const roomNurse=state.settingsRoomNurseId?getNurseById(state.settingsRoomNurseId):null;
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goHome()">\u2190</button>
+      <h1>系统设置</h1>
+      <button class="header-btn" onclick="resetSettings()" title="恢复默认">\u21BB</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-title">院区管理</div>
+        ${settings.campuses.map((c,i)=>`
+          <div class="edit-item">
+            <input type="text" class="settings-input" value="${escapeHtml(c)}" onchange="updateCampus(${i},this.value)">
+            <button class="icon-btn delete" onclick="removeCampus(${i})">\u2715</button>
+          </div>`).join('')}
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addCampus()">+ 添加院区</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">护士长管理（按院区设置）</div>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:8px">
+          每位护士长需归属到具体院区，选择院区后只显示该院区的护士长
+        </p>
+        ${settings.nurses.map((n,i)=>`
+          <div class="edit-item">
+            <input type="text" class="settings-input" value="${escapeHtml(n.name)}" placeholder="姓名" onchange="updateNurse(${i},'name',this.value)" style="flex:0 0 70px">
+            <input type="text" class="settings-input" value="${escapeHtml(n.area)}" placeholder="管辖区域" onchange="updateNurse(${i},'area',this.value)" style="flex:0 0 90px">
+            <select class="settings-input" onchange="updateNurse(${i},'campus',this.value)">
+              ${settings.campuses.map(c=>`<option value="${escapeHtml(c)}" ${n.campus===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
+            <button class="icon-btn delete" onclick="removeNurse(${i})">\u2715</button>
+          </div>`).join('')}
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addNurse()">+ 添加护士长</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">房间号管理（按护士长设置）</div>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:8px">
+          先选择护士长，再设置其管辖的房间号。每个护士长独立管理自己的房间。
+        </p>
+        <div class="input-group">
+          <label class="input-label">选择护士长</label>
+          <select class="input" onchange="state.settingsRoomNurseId=this.value;render()">
+            <option value="">\u8BF7\u9009\u62E9\u62A4\u58EB\u957F...</option>
+            ${settings.nurses.map(n=>`<option value="${n.id}" ${state.settingsRoomNurseId===n.id?'selected':''}>${escapeHtml(n.name)} - ${escapeHtml(n.area)} (${escapeHtml(n.campus)})</option>`).join('')}
+          </select>
+        </div>
+        ${roomNurse?`
+          <div class="input-group">
+            <label class="input-label">${escapeHtml(roomNurse.name)} 的管辖房间（当前 ${roomNurse.rooms?roomNurse.rooms.length:0} 个）</label>
+            <div class="input-row">
+              <input type="text" class="input" id="roomInput" placeholder="输入房间号，如 A101" onkeypress="if(event.key==='Enter')addNurseRoom()">
+              <button class="btn btn-primary btn-sm" onclick="addNurseRoom()">添加</button>
+            </div>
+          </div>
+          <details style="margin-bottom:8px">
+            <summary style="font-size:13px;color:var(--primary);cursor:pointer;padding:6px 0">批量生成房间号</summary>
+            <div style="padding:8px 0;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:4px;min-width:80px;flex:1 1 auto">
+                <span style="font-size:13px;white-space:nowrap">前缀</span>
+                <input type="text" class="settings-input" id="batchPrefix" value="A" placeholder="A" style="width:56px;min-width:56px;text-align:center" maxlength="2" oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'').toUpperCase()">
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;min-width:80px;flex:1 1 auto">
+                <span style="font-size:13px;white-space:nowrap">楼层</span>
+                <input type="number" class="settings-input" id="batchFloor" value="1" style="width:64px;min-width:64px" min="1" max="20">
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;min-width:80px;flex:1 1 auto">
+                <span style="font-size:13px;white-space:nowrap">起始</span>
+                <input type="number" class="settings-input" id="batchStart" value="1" style="width:64px;min-width:64px" min="1">
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;min-width:80px;flex:1 1 auto">
+                <span style="font-size:13px;white-space:nowrap">结束</span>
+                <input type="number" class="settings-input" id="batchEnd" value="12" style="width:64px;min-width:64px" min="1">
+              </div>
+              <button class="btn btn-primary btn-sm" style="min-width:64px" onclick="batchGenNurseRooms()">生成</button>
+            </div>
+            <p style="font-size:11px;color:var(--text-lighter);margin-top:4px">格式：前缀(1~2位)+楼层(1~2位)+序号(2位)，默认生成4位房间号</p>
+          </details>
+          <div style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px">
+            ${(roomNurse.rooms&&roomNurse.rooms.length>0)?`
+              <div class="room-pool">
+                ${roomNurse.rooms.map((r,i)=>`<span class="room-tag" style="cursor:pointer" onclick="removeNurseRoom(${i})" title="点击删除">${r} \u2715</span>`).join('')}
+              </div>
+            `:`<div style="text-align:center;padding:20px;color:var(--text-lighter);font-size:13px">暂无房间，请添加</div>`}
+          </div>
+          <p style="font-size:11px;color:var(--text-lighter);margin-top:6px">点击房间号可删除</p>
+        `:`
+          <div style="text-align:center;padding:20px;color:var(--text-lighter);font-size:13px">请先选择护士长</div>
+        `}
+      </div>
+
+      <div class="card">
+        <div class="card-title">质控项目管理（含分值）</div>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:8px">
+          每个项目可设置分值，合格得满分，不合格得0分，不适用不计分
+        </p>
+        ${settings.qcItems.map((item,i)=>`
+          <div class="edit-item">
+            <input type="text" class="settings-input" value="${escapeHtml(item.category)}" placeholder="分类" onchange="updateQCItem(${i},'category',this.value)" style="flex:0 0 80px">
+            <input type="text" class="settings-input" value="${escapeHtml(item.name)}" placeholder="项目名称" onchange="updateQCItem(${i},'name',this.value)">
+            <input type="number" class="settings-input" value="${item.score||5}" placeholder="分值" onchange="updateQCItem(${i},'score',this.value)" style="flex:0 0 55px;text-align:center" min="0" max="100">
+            <button class="icon-btn delete" onclick="removeQCItem(${i})">\u2715</button>
+          </div>`).join('')}
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addQCItem()">+ 添加质控项目</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">\uD83D\uDD17 数据分享与备份</div>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:10px;line-height:1.6">
+          <b>打包分享</b>：生成一个含全部设置和检查记录的HTML文件，发给同事打开就能看到你的数据，对方填完再打包发回给你。<br>
+          <b>导入数据</b>：接收别人发来的分享文件或JSON备份，可选择替换或合并。<br>
+          <b>导出JSON</b>：纯数据备份，体积更小。
+        </p>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="exportSharedFile()">\uD83D\uDCE4 打包分享（含数据HTML文件）</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('importFileInput').click()">\uD83D\uDCE5 导入数据</button>
+          <button class="btn btn-outline" style="flex:1" onclick="exportJSONData()">\uD83D\uDCC1 导出JSON备份</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,.html,.htm" style="display:none" onchange="importDataFile(this)">
+      </div>
+
+      <div class="card">
+        <div class="card-title">数据管理</div>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:8px">
+          当前共 ${records.length} 条检查记录
+        </p>
+        <button class="btn btn-danger" onclick="confirmClearAll()">清空所有检查记录</button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="btn btn-primary" onclick="goHome()">保存并返回</button>
+    </div>
+  `;
+}
+
+// ---------- Charts / Data Visualization ----------
+function renderCharts(app){
+  let filtered=records.slice();
+  if(state.chartFilterFrom)filtered=filtered.filter(r=>new Date(r.date)>=new Date(state.chartFilterFrom+'T00:00:00'));
+  if(state.chartFilterTo)filtered=filtered.filter(r=>new Date(r.date)<=new Date(state.chartFilterTo+'T23:59:59'));
+
+  const colors=['#0d9488','#3b82f6','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+
+  const campusData={};
+  settings.campuses.forEach(c=>{campusData[c]={earned:0,possible:0,count:0}});
+  filtered.forEach(r=>{
+    if(!campusData[r.campus])campusData[r.campus]={earned:0,possible:0,count:0};
+    const sc=getRecordScores(r);
+    campusData[r.campus].earned+=sc.earned;
+    campusData[r.campus].possible+=sc.possible;
+    campusData[r.campus].count++;
+  });
+
+  const nurseData={};
+  filtered.forEach(r=>{
+    const key=r.nurseName+'|'+r.campus;
+    if(!nurseData[key])nurseData[key]={name:r.nurseName,campus:r.campus,area:r.nurseArea,earned:0,possible:0,count:0};
+    const sc=getRecordScores(r);
+    nurseData[key].earned+=sc.earned;
+    nurseData[key].possible+=sc.possible;
+    nurseData[key].count++;
+  });
+
+  app.innerHTML=`
+    <div class="header">
+      <button class="header-btn" onclick="goHome()">\u2190</button>
+      <h1>数据分析</h1>
+      <button class="header-btn" onclick="goSettings()">\u2699</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-title">日期筛选</div>
+        <div class="date-filter">
+          <input type="date" id="chartFilterFrom" value="${state.chartFilterFrom}" onchange="state.chartFilterFrom=this.value;render()">
+          <span>\u81F3</span>
+          <input type="date" id="chartFilterTo" value="${state.chartFilterTo}" onchange="state.chartFilterTo=this.value;render()">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-outline btn-sm" onclick="state.chartFilterFrom='';state.chartFilterTo='';render()" style="flex:1">清除筛选</button>
+          <button class="btn btn-outline btn-sm" onclick="setChartThisMonth()" style="flex:1">本月</button>
+          <button class="btn btn-outline btn-sm" onclick="setChartThisQuarter()" style="flex:1">本季度</button>
+        </div>
+      </div>
+
+      ${filtered.length===0?`
+        <div class="empty-state">
+          <div class="empty-state-icon">\uD83D\uDCCA</div>
+          <div class="empty-state-text">${records.length===0?'暂无检查记录':'当前日期范围内无记录'}</div>
+        </div>
+      `:`
+        <div class="card">
+          <div class="card-title">各院区得分对比</div>
+          <p style="font-size:12px;color:var(--text-light);margin-bottom:12px">得分率 = 实得总分 / 应得总分 \u00D7 100%</p>
+          ${settings.campuses.map((c,i)=>{
+            const d=campusData[c];
+            if(!d||d.possible===0)return '';
+            const rate=d.possible>0?Math.round(d.earned/d.possible*100):0;
+            const color=colors[i%colors.length];
+            return `
+              <div class="chart-row">
+                <div class="chart-label">${escapeHtml(c)}</div>
+                <div class="chart-bar-track">
+                  <div class="chart-bar-fill" style="width:${rate}%;background:${color}">${rate}%</div>
+                </div>
+                <div class="chart-value">${Math.round(d.earned)}/${Math.round(d.possible)}</div>
+              </div>
+              <div class="chart-sub">${d.count} 次检查</div>
+            `;
+          }).join('')}
+        </div>
+
+        ${settings.campuses.map((c,ci)=>{
+          const campusNurses=Object.values(nurseData).filter(n=>n.campus===c);
+          if(campusNurses.length===0)return '';
+          return `
+            <div class="card">
+              <div class="card-title">${escapeHtml(c)} \u2014 各护士长得分</div>
+              ${campusNurses.map((n,ni)=>{
+                if(n.possible===0)return '';
+                const rate=n.possible>0?Math.round(n.earned/n.possible*100):0;
+                const nurseColor=colors[(ci+ni+1)%colors.length];
+                return `
+                  <div class="chart-row">
+                    <div class="chart-label">${escapeHtml(n.name)}</div>
+                    <div class="chart-bar-track">
+                      <div class="chart-bar-fill" style="width:${rate}%;background:${nurseColor}">${rate}%</div>
+                    </div>
+                    <div class="chart-value">${Math.round(n.earned)}/${Math.round(n.possible)}</div>
+                  </div>
+                  <div class="chart-sub">${escapeHtml(n.area)} \u00B7 ${n.count}次检查</div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }).join('')}
+      `}
+    </div>
+  `;
+}
+
+function setChartThisMonth(){
+  const d=new Date();
+  state.chartFilterFrom=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
+  const lastDay=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  state.chartFilterTo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(lastDay).padStart(2,'0');
+  render();
+}
+function setChartThisQuarter(){
+  const d=new Date();
+  const q=Math.floor(d.getMonth()/3);
+  state.chartFilterFrom=d.getFullYear()+'-'+String(q*3+1).padStart(2,'0')+'-01';
+  const lastMonth=q*3+3;
+  const lastDay=new Date(d.getFullYear(),lastMonth,0).getDate();
+  state.chartFilterTo=d.getFullYear()+'-'+String(lastMonth).padStart(2,'0')+'-'+String(lastDay).padStart(2,'0');
+  render();
+}
+
+// ===================== Navigation =====================
+function goHome(){state.view='home';state.step=0;render()}
+function startNew(){state=resetState();state.view='setup';state.step=1;render()}
+function goSetup(){state.view='setup';state.step=1;render()}
+function goNurse(){
+  if(state.nurseId){
+    const n=getNurse();
+    if(n&&n.campus!==state.campus)state.nurseId=null;
+  }
+  state.view='nurse';state.step=2;render();
+}
+function goLottery(){state.view='lottery';state.step=3;render()}
+function goInspection(){
+  if(state.draws.length===0){toast('请先完成摇号');return}
+  state.view='inspection';state.step=4;
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  if(allRooms.length>0)state.currentRoom=allRooms[0];
+  render();
+}
+function goComplete(){
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  const unsaved=allRooms.filter(r=>!isRoomSaved(r));
+  if(unsaved.length>0){toast('还有'+unsaved.length+'个房间未保存：'+unsaved.join('、'));return}
+  state.view='complete';state.step=5;render();
+}
+function goBackend(){state.view='backend';render()}
+function goSettings(){state.view='settings';render()}
+function goCharts(){state.view='charts';render()}
+function viewRecord(id){state.recordId=id;state.view='recordDetail';render()}
+
+// ===================== Selection =====================
+function selectCampus(c){
+  state.campus=c;
+  if(state.nurseId){
+    const n=getNurse();
+    if(n&&n.campus!==c)state.nurseId=null;
+  }
+  render();
+}
+function selectQCType(t){state.qcType=t;render()}
+function selectNurse(id){state.nurseId=id;render()}
+
+// ===================== Lottery =====================
+function doDraw(){
+  if(state.lotteryRolling)return;
+  const name=$('#personName').value.trim();
+  if(!name){toast('请输入检查人员姓名');return}
+  const available=getAvailableRooms();
+  if(available.length<3){toast('剩余房间不足3个');return}
+  const pool=[...available];
+  const selected=[];
+  for(let i=0;i<3;i++){
+    const idx=Math.floor(Math.random()*pool.length);
+    selected.push(pool[idx]);pool.splice(idx,1);
+  }
+  state.lotteryRolling=true;
+  const boxes=document.querySelectorAll('.lottery-box');
+  const hint=$('#lotteryHint');
+  hint.textContent='摇号中...';
+  boxes.forEach(b=>{b.classList.remove('settled');b.classList.add('rolling')});
+  let counter=0;
+  const settleTimes=[20,30,40];
+  const interval=setInterval(()=>{
+    boxes.forEach((box,i)=>{
+      if(counter<settleTimes[i]){
+        box.textContent=available[Math.floor(Math.random()*available.length)];
+      }else if(!box.classList.contains('settled')){
+        box.textContent=selected[i];
+        box.classList.remove('rolling');box.classList.add('settled');
+      }
+    });
+    counter++;
+    if(counter>42){
+      clearInterval(interval);
+      state.lotteryRolling=false;
+      state.draws.push({person:name,rooms:selected});
+      hint.textContent=name+' 抽到了 '+selected.join('\u3001');
+      $('#personName').value='';
+      setTimeout(()=>{render()},800);
+    }
+  },80);
+}
+function removeDraw(idx){state.draws.splice(idx,1);render()}
+
+// ===================== Settings Handlers =====================
+function addCampus(){settings.campuses.push('新院区');saveSettings();render()}
+function updateCampus(i,val){
+  const old=settings.campuses[i];
+  settings.campuses[i]=val;
+  settings.nurses.forEach(n=>{if(n.campus===old)n.campus=val});
+  saveSettings();
+}
+function removeCampus(i){
+  if(settings.campuses.length<=1){toast('至少保留1个院区');return}
+  const removed=settings.campuses[i];
+  const hasNurses=settings.nurses.some(n=>n.campus===removed);
+  if(hasNurses){
+    if(!confirm('该院区下有护士长，删除院区将同时移除该院区的护士长，确定？'))return;
+    settings.nurses=settings.nurses.filter(n=>n.campus!==removed);
+  }
+  settings.campuses.splice(i,1);
+  saveSettings();render();
+}
+function addNurse(){
+  const campus=settings.campuses[0]||'';
+  settings.nurses.push({id:'n'+Date.now(),name:'新护士长',area:'管辖区域',campus,rooms:[]});
+  saveSettings();render();
+}
+function updateNurse(i,field,val){settings.nurses[i][field]=val;saveSettings()}
+function removeNurse(i){
+  settings.nurses.splice(i,1);
+  saveSettings();render();
+}
+
+function addNurseRoom(){
+  const nurse=getNurseById(state.settingsRoomNurseId);
+  if(!nurse)return;
+  const input=$('#roomInput');const val=input.value.trim();
+  if(!val){toast('请输入房间号');return}
+  if(!nurse.rooms)nurse.rooms=[];
+  if(nurse.rooms.includes(val)){toast('房间号已存在');return}
+  nurse.rooms.push(val);nurse.rooms.sort();saveSettings();
+  input.value='';render();
+  setTimeout(()=>{const ni=$('#roomInput');if(ni)ni.focus()},100);
+}
+function batchGenNurseRooms(){
+  const nurse=getNurseById(state.settingsRoomNurseId);
+  if(!nurse)return;
+  const prefix=($('#batchPrefix').value||'').trim().toUpperCase();
+  const floor=parseInt($('#batchFloor').value)||1;
+  const start=parseInt($('#batchStart').value)||1;
+  const end=parseInt($('#batchEnd').value)||1;
+  if(start>end){toast('起始号不能大于结束号');return}
+  if(!nurse.rooms)nurse.rooms=[];
+  let added=0;
+  for(let i=start;i<=end;i++){
+    const room=prefix+floor+''+String(i).padStart(2,'0');
+    if(!nurse.rooms.includes(room)){nurse.rooms.push(room);added++}
+  }
+  nurse.rooms.sort();saveSettings();
+  toast('成功添加 '+added+' 个房间');render();
+}
+function removeNurseRoom(i){
+  const nurse=getNurseById(state.settingsRoomNurseId);
+  if(!nurse||!nurse.rooms)return;
+  nurse.rooms.splice(i,1);
+  saveSettings();render();
+}
+
+function addQCItem(){
+  settings.qcItems.push({id:'q'+Date.now(),name:'新质控项目',category:'新分类',score:5});
+  saveSettings();render();
+}
+function updateQCItem(i,field,val){
+  settings.qcItems[i][field]=field==='score'?(parseFloat(val)||0):val;
+  saveSettings();
+}
+function removeQCItem(i){settings.qcItems.splice(i,1);saveSettings();render()}
+
+function resetSettings(){
+  if(!confirm('确定恢复默认设置？所有自定义内容将丢失。'))return;
+  settings=JSON.parse(JSON.stringify(defaultSettings));
+  saveSettings();toast('已恢复默认设置');render();
+}
+function confirmClearAll(){
+  if(records.length===0){toast('暂无检查记录');return}
+  if(!confirm('确定清空所有检查记录？此操作不可恢复！'))return;
+  records=[];saveRecords();toast('已清空检查记录');render();
+}
+function deleteRecord(id){
+  if(!confirm('确定删除这条记录？'))return;
+  records=records.filter(r=>r.id!==id);
+  saveRecords();toast('已删除');goBackend();
+}
+
+// ===================== Save Record =====================
+function saveAndHome(){
+  const allRooms=state.draws.flatMap(d=>d.rooms);
+  const itemMax=settings.qcItems.reduce((s,i)=>s+(i.score||5),0);
+  const roomScores=allRooms.map(rm=>{
+    let earned=0,deductions=0;
+    settings.qcItems.forEach(item=>{
+      const sc=getLiveScore(rm,item.id);
+      const max=item.score||5;
+      earned+=sc;
+      if(sc<max)deductions++;
+    });
+    return{room:rm,earned,possible:itemMax,rate:itemMax>0?Math.round(earned/itemMax*100):0,deductions};
+  });
+  const avgEarned=roomScores.length?(roomScores.reduce((s,r)=>s+r.earned,0)/roomScores.length):0;
+  const avgRate=itemMax>0?Math.round(avgEarned/itemMax*100):0;
+  const totalDeductions=roomScores.reduce((s,r)=>s+r.deductions,0);
+  const nurse=getNurse();
+  const record={
+    id:'r'+Date.now(),
+    date:new Date().toISOString(),
+    campus:state.campus,
+    qcType:state.qcType,
+    nurseId:state.nurseId,
+    nurseName:nurse?nurse.name:'',
+    nurseArea:nurse?nurse.area:'',
+    draws:JSON.parse(JSON.stringify(state.draws)),
+    allRooms:allRooms,
+    results:JSON.parse(JSON.stringify(state.results)),
+    qcItems:JSON.parse(JSON.stringify(settings.qcItems)),
+    stats:{rooms:roomScores,nurseAvg:avgEarned,roomMax:itemMax,rate:avgRate,deductionCount:totalDeductions},
+  };
+  records.push(record);saveRecords();
+  toast('检查记录已保存');
+  state=resetState();goHome();
+}
+
+// ===================== Export Excel =====================
+function getFilteredRecords(){
+  let filtered=records.slice();
+  if(state.filterFrom)filtered=filtered.filter(r=>new Date(r.date)>=new Date(state.filterFrom+'T00:00:00'));
+  if(state.filterTo)filtered=filtered.filter(r=>new Date(r.date)<=new Date(state.filterTo+'T23:59:59'));
+  return filtered;
+}
+
+function exportExcel(){
+  const filtered=getFilteredRecords();
+  if(filtered.length===0){toast('没有可导出的记录');return}
+  exportRecordsToExcel(filtered);
+}
+
+function exportSingleExcel(id){
+  const r=records.find(x=>x.id===id);
+  if(!r){toast('记录不存在');return}
+  exportRecordsToExcel([r]);
+}
+
+function exportRecordsToExcel(recs){
+  let html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+  html+='<head><meta charset="UTF-8"><style>';
+  html+='td,th{border:1px solid #000;padding:4px 8px;font-size:12px;mso-number-format:"\\@";}';
+  html+='th{background:#0d9488;color:#fff;font-weight:bold;text-align:center;}';
+  html+='.title{font-size:16px;font-weight:bold;text-align:center;}';
+  html+='.subtitle{font-size:12px;text-align:center;color:#666;}';
+  html+='.pass{color:#16a34a;font-weight:bold;}';
+  html+='.fail{color:#dc2626;font-weight:bold;}';
+  html+='.warn{color:#d97706;font-weight:bold;}';
+  html+='.summary{background:#f0fdfa;font-weight:bold;}';
+  html+='</style></head><body>';
+
+  html+='<div class="title">护理质控检查报告</div>';
+  if(state.filterFrom||state.filterTo){
+    html+='<div class="subtitle">日期范围：'+(state.filterFrom||'开始')+' 至 '+(state.filterTo||'至今')+'</div>';
+  }
+  html+='<div class="subtitle">导出时间：'+formatDate(new Date())+'</div>';
+  html+='<br>';
+
+  // Summary table
+  html+='<table><tr><th colspan="9">检查汇总（护士长本次检查总分=各房间平均分）</th></tr>';
+  html+='<tr><th>序号</th><th>检查日期</th><th>院区</th><th>质控类型</th><th>护士长</th><th>管辖区域</th><th>检查房间</th><th>平均得分</th><th>得分率</th></tr>';
+  recs.forEach((r,i)=>{
+    const sc=getRecordScores(r);
+    const sRate=sc.possible>0?Math.round(sc.earned/sc.possible*100):0;
+    const rateCls=sRate>=90?'pass':sRate>=70?'warn':'fail';
+    html+='<tr>';
+    html+='<td>'+(i+1)+'</td>';
+    html+='<td>'+formatDate(r.date)+'</td>';
+    html+='<td>'+escapeHtml(r.campus)+'</td>';
+    html+='<td>'+(r.qcType==='monthly'?'月度质控':'季度质控')+'</td>';
+    html+='<td>'+escapeHtml(r.nurseName)+'</td>';
+    html+='<td>'+escapeHtml(r.nurseArea)+'</td>';
+    html+='<td>'+r.allRooms.join('、')+'</td>';
+    html+='<td>'+(sc.earned).toFixed?sc.earned.toFixed(1):sc.earned+'/'+sc.possible+'</td>';
+    html+='<td class="'+rateCls+'">'+sRate+'%</td>';
+    html+='</tr>';
+  });
+  const avgRate=recs.length>0?Math.round(recs.reduce((s,r)=>{const sc=getRecordScores(r);return s+(sc.possible>0?sc.earned/sc.possible*100:0)},0)/recs.length):0;
+  const totalEarned=recs.reduce((s,r)=>s+getRecordScores(r).earned,0);
+  const totalPossible=recs.reduce((s,r)=>s+getRecordScores(r).possible,0);
+  html+='<tr class="summary"><td colspan="7">合计 '+recs.length+' 条记录</td><td>'+totalEarned.toFixed(1)+'/'+totalPossible+'</td><td>'+avgRate+'%</td></tr>';
+  html+='</table><br>';
+
+  // Detail tables per record
+  recs.forEach(r=>{
+    const sc=getRecordScores(r);
+    const sRate=sc.possible>0?Math.round(sc.earned/sc.possible*100):0;
+    html+='<table><tr><th colspan="7">'+escapeHtml(r.campus)+' '+escapeHtml(r.nurseName)+' '+formatDate(r.date)+' 质控明细（护士长平均得分 '+((sc.earned).toFixed?sc.earned.toFixed(1):sc.earned)+'/'+sc.possible+'，得分率 '+sRate+'%）</th></tr>';
+    r.draws.forEach(d=>{
+      html+='<tr><td colspan="7">检查人：'+escapeHtml(d.person)+' &nbsp; 抽签房间：'+d.rooms.join('、')+'</td></tr>';
+    });
+    html+='<tr><th>检查人</th><th>房间号</th><th>质控分类</th><th>质控项目</th><th>满分</th><th>得分</th><th>问题描述</th></tr>';
+    r.draws.forEach(d=>{
+      d.rooms.forEach(rm=>{
+        r.qcItems.forEach(item=>{
+          const res=(r.results[rm]&&r.results[rm][item.id])||{};
+          const max=item.score||5;
+          let earned='',note='',cls='';
+          if(res.score!==undefined){
+            earned=res.score;note=res.note||'';
+            cls=earned>=max?'pass':(earned<=max*0.4?'fail':'warn');
+          }else if(res.status){
+            note=res.note||'';
+            if(res.status==='pass'){earned=max;cls='pass'}
+            else if(res.status==='fail'){earned=0;cls='fail'}
+            else if(res.status==='na'){earned='不适用';cls=''}
+            else{earned='未检查';cls=''}
+          }else{earned='未检查';cls=''}
+          html+='<tr>';
+          html+='<td>'+escapeHtml(d.person)+'</td>';
+          html+='<td>'+rm+'</td>';
+          html+='<td>'+escapeHtml(item.category)+'</td>';
+          html+='<td>'+escapeHtml(item.name)+'</td>';
+          html+='<td>'+max+'</td>';
+          html+='<td class="'+cls+'">'+earned+'</td>';
+          html+='<td>'+(note?escapeHtml(note):'')+'</td>';
+          html+='</tr>';
+        });
+      });
+    });
+    html+='<tr class="summary"><td colspan="5">护士长本次检查总分（各房间平均分）</td><td colspan="2">'+((sc.earned).toFixed?sc.earned.toFixed(1):sc.earned)+'/'+sc.possible+'（'+sRate+'%）</td></tr>';
+    html+='</table><br>';
+  });
+
+  html+='</body></html>';
+
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  let fname='质控检查报告';
+  if(state.filterFrom||state.filterTo){
+    fname+='_'+(state.filterFrom||'')+'_'+(state.filterTo||'');
+  }else{
+    fname+='_'+formatDateShort(new Date());
+  }
+  a.download=fname+'.xls';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('已导出 '+recs.length+' 条记录');
+}
+
+// ===================== Share / Import Data =====================
+function getSharedData(){
+  try{
+    const el=document.getElementById('shared-data');
+    if(!el)return null;
+    const txt=el.textContent.trim();
+    if(!txt||txt==='{}'||txt==='null')return null;
+    const data=JSON.parse(txt);
+    if(data&&data.settings)return data;
+  }catch(e){}
+  return null;
+}
+
+function checkSharedDataOnLoad(){
+  const shared=getSharedData();
+  if(!shared)return;
+  const hasLocal=localStorage.getItem('qc_settings_v3')||localStorage.getItem('qc_records_v3');
+  if(!hasLocal){
+    settings=shared.settings||JSON.parse(JSON.stringify(defaultSettings));
+    records=shared.records||[];
+    saveSettings();saveRecords();
+    setTimeout(()=>toast('\u5DF2\u81EA\u52A8\u5BFC\u5165\u5206\u4EAB\u6570\u636E'),500);
+  }else{
+    state.pendingSharedData=shared;
+  }
+}
+
+function acceptSharedData(mode){
+  if(!state.pendingSharedData)return;
+  const data=state.pendingSharedData;
+  if(mode==='replace'){
+    settings=data.settings||JSON.parse(JSON.stringify(defaultSettings));
+    records=data.records||[];
+  }else{
+    if(data.records){
+      const ids=new Set(records.map(r=>r.id));
+      data.records.forEach(r=>{if(!ids.has(r.id))records.push(r)});
+    }
+    if(data.settings){settings=data.settings}
+  }
+  saveSettings();saveRecords();
+  state.pendingSharedData=null;
+  toast(mode==='replace'?'\u5DF2\u5BFC\u5165\u5206\u4EAB\u6570\u636E\uFF08\u66FF\u6362\uFF09':'\u5DF2\u5408\u5E76\u5206\u4EAB\u6570\u636E');
+  render();
+}
+
+function dismissSharedData(){
+  state.pendingSharedData=null;render();
+}
+
+function exportSharedFile(){
+  const data={settings:settings,records:records,exportedAt:new Date().toISOString(),version:3};
+  const html=document.documentElement.outerHTML;
+  const parser=new DOMParser();
+  const doc=parser.parseFromString(html,'text/html');
+  const appEl=doc.getElementById('app');
+  if(appEl)appEl.innerHTML='';
+  const sharedEl=doc.getElementById('shared-data');
+  if(sharedEl)sharedEl.textContent=JSON.stringify(data);
+  const newHtml='<!DOCTYPE html>\n'+doc.documentElement.outerHTML;
+  const blob=new Blob([newHtml],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const dt=new Date();
+  const stamp=dt.getFullYear()+''+String(dt.getMonth()+1).padStart(2,'0')+''+String(dt.getDate()).padStart(2,'0');
+  a.download='\u8D28\u63A7\u68C0\u67E5\u5DE5\u5177_\u5206\u4EAB_'+stamp+'.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('\u5DF2\u751F\u6210\u5206\u4EAB\u6587\u4EF6\uFF0C\u8BF7\u53D1\u9001\u7ED9\u540C\u4E8B');
+}
+
+function exportJSONData(){
+  const data={settings:settings,records:records,exportedAt:new Date().toISOString(),version:3};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const dt=new Date();
+  const stamp=dt.getFullYear()+''+String(dt.getMonth()+1).padStart(2,'0')+''+String(dt.getDate()).padStart(2,'0');
+  a.download='\u8D28\u63A7\u6570\u636E\u5907\u4EFD_'+stamp+'.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('\u5DF2\u5BFC\u51FA\u6570\u636E\u5907\u4EFD');
+}
+
+function importDataFile(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      let data;
+      const content=e.target.result;
+      try{data=JSON.parse(content)}catch(e2){
+        const m=content.match(/id=["\']shared-data["\'][^>]*>([\s\S]*?)<\/script>/);
+        if(m){data=JSON.parse(m[1])}else{throw new Error('\u65E0\u6CD5\u8BC6\u522B\u7684\u6587\u4EF6\u683C\u5F0F')}
+      }
+      if(!data||!data.settings)throw new Error('\u6587\u4EF6\u4E2D\u6CA1\u6709\u6709\u6548\u6570\u636E');
+      if(!confirm('点击"确定" = 替换当前所有数据\n点击"取消" = 仅合并检查记录（保留当前设置）')){
+        if(data.records){
+          const ids=new Set(records.map(r=>r.id));
+          data.records.forEach(r=>{if(!ids.has(r.id))records.push(r)});
+          saveRecords();toast('\u5DF2\u5408\u5E76\u68C0\u67E5\u8BB0\u5F55');
+        }else{toast('\u65E0\u53EF\u5408\u5E76\u7684\u8BB0\u5F55')}
+      }else{
+        settings=data.settings;records=data.records||[];
+        saveSettings();saveRecords();toast('\u5DF2\u5BFC\u5165\u6570\u636E\uFF08\u66FF\u6362\uFF09');
+      }
+      render();
+    }catch(err){
+      toast('\u5BFC\u5165\u5931\u8D25\uFF1A'+err.message);
+    }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ===================== Init =====================
+checkSharedDataOnLoad();
+render();
+</script>
+</body>
+</html>
