@@ -421,21 +421,30 @@ async function pushCloudData(){
     setSyncState('ok');
   }catch(e){console.error('pushCloudData',e);setSyncState('error','\u540C\u6B65\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC')}
 }
+function validSettings(s){return !!(s&&Array.isArray(s.campuses)&&Array.isArray(s.nurses)&&Array.isArray(s.qcItems))}
 async function pullCloudData(showToast){
   if(!cloudReady()||!currentUser)return;
   cloudPulling=true;
   try{
     const {data,error}=await sb.from(CFG.table).select('*').eq('id',1).maybeSingle();
     if(error)throw error;
+    let needPush=false;
     if(data){
-      if(data.settings)settings=data.settings;
-      if(Array.isArray(data.records))records=data.records;
+      // 云端设置只有结构完整才采用；空对象/旧版残缺数据不能用它覆盖本地，反而要用本地（或默认配置）初始化云端
+      if(validSettings(data.settings)){
+        settings=data.settings;
+      }else{
+        needPush=true;
+        if(!validSettings(settings))settings=JSON.parse(JSON.stringify(defaultSettings));
+      }
       localStorage.setItem('qc_settings_v3',JSON.stringify(settings));
-      localStorage.setItem('qc_records_v3',JSON.stringify(records));
+      if(Array.isArray(data.records)){records=data.records;localStorage.setItem('qc_records_v3',JSON.stringify(records))}
       setSyncState('ok');
-      if(showToast)toast('\u5DF2\u83B7\u53D6\u6700\u65B0\u6570\u636E');
+      if(needPush)await pushCloudData();
+      if(showToast)toast(needPush?'\u5DF2\u521D\u59CB\u5316\u4E91\u7AEF\u6570\u636E':'\u5DF2\u83B7\u53D6\u6700\u65B0\u6570\u636E');
       render();
     }else{
+      if(!validSettings(settings))settings=JSON.parse(JSON.stringify(defaultSettings));
       // 云端还没有数据，把本地现有数据作为初始数据上传
       await pushCloudData();
       if(showToast)toast('\u5DF2\u521D\u59CB\u5316\u4E91\u7AEF\u6570\u636E');
@@ -675,6 +684,9 @@ function showLoginPage(){
 }
 
 function render(){
+  // 兜底：配置损坏时自动恢复默认，避免整页空白
+  if(!validSettings(settings)){settings=JSON.parse(JSON.stringify(defaultSettings));localStorage.setItem('qc_settings_v3',JSON.stringify(settings))}
+  if(!Array.isArray(records)){records=[];localStorage.setItem('qc_records_v3',JSON.stringify(records))}
   // 需要登录但未登录时，强制显示登录页
   if(cloudReady()&&!currentUser){showLoginPage();return}
   const app=$('#app');app.innerHTML='';
