@@ -213,7 +213,7 @@ select.settings-input{cursor:pointer}
 @media(min-width:481px){body{background:#e2e8f0}#app{box-shadow:0 0 20px rgba(0,0,0,.08)}}
 
 /* ===== Cloud sync & Auth ===== */
-.sync-badge{position:fixed;top:6px;right:max(calc((100vw - 480px)/2 + 8px),8px);z-index:200;display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.94);color:var(--text-light);box-shadow:var(--shadow);backdrop-filter:blur(6px);pointer-events:none;-webkit-backdrop-filter:blur(6px)}
+.sync-badge{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:200;display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px;background:rgba(255,255,255,.96);color:var(--text-light);box-shadow:var(--shadow);backdrop-filter:blur(6px);pointer-events:none;transition:opacity .3s ease;-webkit-backdrop-filter:blur(6px)}
 .sync-ok{color:var(--success)}.sync-syncing,.sync-pulling,.sync-idle{color:var(--primary)}.sync-error,.sync-offline{color:var(--danger)}
 .login-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:22px;background:linear-gradient(155deg,#0d9488 0%,#0f766e 100%)}
 .login-card{background:#fff;border-radius:20px;padding:30px 22px 26px;box-shadow:0 14px 44px rgba(0,0,0,.2);max-width:420px;width:100%;margin:0 auto}
@@ -395,15 +395,19 @@ function saveRecords(){localStorage.setItem('qc_records_v3',JSON.stringify(recor
 
 // ===================== Cloud Sync =====================
 // 说明：设置与记录统一打包成一行数据行（id=1），登录后自动拉取，任何改动防抖后整包上传。
-let cloudSaveTimer=null,cloudPulling=false;
+let cloudSaveTimer=null,cloudPulling=false,syncHideTimer=null;
 function setSyncState(state,text){
   let badge=document.getElementById('syncBadge');
   if(!badge){badge=document.createElement('div');badge.id='syncBadge';badge.className='sync-badge';document.body.appendChild(badge)}
+  clearTimeout(syncHideTimer);
   if(!cloudReady()||!currentUser){badge.style.display='none';return}
   const icons={idle:'\u2601\uFE0F',syncing:'\uD83D\uDD04',ok:'\u2705',error:'\u274C',offline:'\uD83D\uDCE4'};
   badge.className='sync-badge sync-'+state;
   badge.textContent=(icons[state]||'')+' '+(text||({idle:'\u672A\u540C\u6B65',syncing:'\u540C\u6B65\u4E2D',ok:'\u5DF2\u540C\u6B65',error:'\u540C\u6B65\u5931\u8D25',offline:'\u79BB\u7EBF'}[state]||''));
-  badge.style.display='flex';
+  badge.style.opacity='1';badge.style.display='flex';
+  // 只在有上传/下载动作时短暂显示：同步中保持，成功/失败几秒后自动淡出，平时不常驻
+  const hold=state==='syncing'?0:(state==='error'?3500:1800);
+  if(hold>0)syncHideTimer=setTimeout(()=>{badge.style.opacity='0';syncHideTimer=setTimeout(()=>{if(badge.style.opacity==='0')badge.style.display='none'},320)},hold);
 }
 function scheduleCloudSave(){
   if(!cloudReady()||!currentUser||cloudPulling)return;
